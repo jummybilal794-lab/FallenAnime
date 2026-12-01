@@ -14,12 +14,13 @@ if ($gitFolder -and (Test-Path $gitFolder)) {
     $env:PATH = "$gitFolder;$env:PATH"
 }
 
-# 1. Pull latest remote changes first to prevent divergence
+# 1. Clean volatile log state and pull latest remote changes first to prevent divergence
 Write-Host "=========================================="
 Write-Host "Checking for latest changes from GitHub..."
 try {
+    & git checkout -- sync.log 2>$null
     & git fetch origin main
-    & git pull --rebase origin main
+    & git pull --rebase --autostash origin main
 } catch {
     Write-Warning "Git pull --rebase notice: $_"
 }
@@ -33,16 +34,16 @@ Write-Host "Starting video database sync from Animexin..."
 # 3. Commit and push changes directly from repository
 Write-Host "Committing and pushing to GitHub..."
 try {
-    $status = & git status --porcelain
-    if ($status) {
-        & git add catalog.json sitemap.xml episodes/
+    & git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
+    & git diff --cached --quiet
+    if ($LASTEXITCODE -ne 0) {
         & git commit -m "System: Auto-synced latest Animexin episodes and updated sitemap"
         
         # Push with automatic retry/rebase if remote has new commits
         & git push origin main
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "Push rejected or failed; pulling latest remote commits and retrying..."
-            & git pull --rebase origin main
+            & git pull --rebase --autostash origin main
             & git push origin main
         }
         

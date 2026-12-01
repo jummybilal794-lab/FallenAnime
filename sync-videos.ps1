@@ -126,19 +126,26 @@ Log-Message "Starting Video Sync: $(Get-Date)"
 Log-Message "Mode: $(if ($Full) { 'Deep Sync (Sitemaps)' } else { 'Incremental Sync (RSS)' })"
 Log-Message "=========================================="
 
-# 1. Load existing videos
-if (Test-Path $videosPath) {
+# 1. Load existing videos (preferring canonical catalog.json so remote syncs are never overwritten by stale local videos.json)
+$catalogPath = Join-Path $PSScriptRoot "catalog.json"
+$videos = @()
+if (Test-Path $catalogPath) {
     try {
-        $jsonContent = Get-Content $videosPath -Raw -Encoding utf8
-        if ([string]::IsNullOrWhiteSpace($jsonContent)) {
-            $videos = @()
-        } else {
+        $jsonContent = Get-Content $catalogPath -Raw -Encoding utf8
+        if (-not [string]::IsNullOrWhiteSpace($jsonContent)) {
             $videos = ConvertFrom-Json $jsonContent
         }
-        
-        # Auto-generate catalog.json if missing on start
-        $catalogPath = Join-Path $PSScriptRoot "catalog.json"
-        if (-not (Test-Path $catalogPath) -and $videos.Count -gt 0) {
+    } catch {
+        Log-Message "Failed to parse catalog.json: $_" "warning"
+        $videos = @()
+    }
+} elseif (Test-Path $videosPath) {
+    try {
+        $jsonContent = Get-Content $videosPath -Raw -Encoding utf8
+        if (-not [string]::IsNullOrWhiteSpace($jsonContent)) {
+            $videos = ConvertFrom-Json $jsonContent
+        }
+        if ($videos.Count -gt 0) {
             Log-Message "catalog.json not found. Generating initial catalog.json..."
             $catalog = foreach ($v in $videos) {
                 [PSCustomObject]@{
@@ -150,29 +157,12 @@ if (Test-Path $videosPath) {
                 }
             }
             $catalogJson = $catalog | ConvertTo-Json -Compress -Depth 5
-            [System.IO.File]::WriteAllText($catalogPath, $catalogJson, [System.Text.Encoding]::UTF8)
+            $utf8NoBomInit = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($catalogPath, $catalogJson, $utf8NoBomInit)
             Log-Message "Initial catalog.json generated successfully."
         }
     } catch {
         Log-Message "Failed to parse videos.json, starting fresh. Error: $_" "warning"
-        $videos = @()
-    }
-} else {
-    $catalogPath = Join-Path $PSScriptRoot "catalog.json"
-    if (Test-Path $catalogPath) {
-        Log-Message "videos.json not found. Loading existing video entries from catalog.json..."
-        try {
-            $jsonContent = Get-Content $catalogPath -Raw -Encoding utf8
-            if ([string]::IsNullOrWhiteSpace($jsonContent)) {
-                $videos = @()
-            } else {
-                $videos = ConvertFrom-Json $jsonContent
-            }
-        } catch {
-            Log-Message "Failed to parse catalog.json: $_" "warning"
-            $videos = @()
-        }
-    } else {
         $videos = @()
     }
 }
@@ -299,14 +289,23 @@ if ($Full) {
         $url = if ($page -eq 1) { "https://animexin.dev/" } else { "https://animexin.dev/page/$page/" }
         Log-Message "[Animexin] Fetching release page $page from: $url"
         try {
-            $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $userAgent -TimeoutSec 15
+            $resp = $null
+            for ($attempt = 1; $attempt -le 2; $attempt++) {
+                try {
+                    $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $userAgent -TimeoutSec 25
+                    break
+                } catch {
+                    if ($attempt -eq 2) { throw }
+                    Start-Sleep -Seconds 2
+                }
+            }
             $matches = [regex]::Matches($resp.Content, '<a[^>]+href="(https://animexin\.dev/[^"/]+/?)"[^>]+title="([^"]+)"')
             $pageCount = 0
             foreach ($m in $matches) {
                 $link = $m.Groups[1].Value.Trim()
                 $title = $m.Groups[2].Value.Trim()
-                if ($link -match '/blog/' -or $link -match '/anime/' -or $link -match '/genre/' -or $link -match '/category/' -or $link -match '/season/' -or $link -match '/author/') { continue }
-                if ($link -match 'episode|sub' -and -not $candidateLinks.ContainsKey($link)) {
+                if ($link -match '/blog/|/anime/|/genre/|/category/|/season/|/author/|-information/?$|/information/?$') { continue }
+                if (($link -match 'episode|sub|-movie-|-ova-|-special-|-part-') -and -not $candidateLinks.ContainsKey($link)) {
                     $candidateLinks[$link] = $true
                     $newItems += [PSCustomObject]@{
                         link = $link
@@ -443,7 +442,19 @@ function Save-Database($newVideos) {
         [PSCustomObject]$v
     }
     
-    if (Test-Path $videosPath) {
+    $catalogPath = Join-Path $PSScriptRoot "catalog.json"
+    if (Test-Path $catalogPath) {
+        try {
+            $jsonContent = Get-Content $catalogPath -Raw -Encoding utf8
+            if (-not [string]::IsNullOrWhiteSpace($jsonContent)) {
+                $originalVideos = ConvertFrom-Json $jsonContent
+            } else {
+                $originalVideos = @()
+            }
+        } catch {
+            $originalVideos = @()
+        }
+    } elseif (Test-Path $videosPath) {
         try {
             $jsonContent = Get-Content $videosPath -Raw -Encoding utf8
             if (-not [string]::IsNullOrWhiteSpace($jsonContent)) {
@@ -455,21 +466,7 @@ function Save-Database($newVideos) {
             $originalVideos = @()
         }
     } else {
-        $catalogPath = Join-Path $PSScriptRoot "catalog.json"
-        if (Test-Path $catalogPath) {
-            try {
-                $jsonContent = Get-Content $catalogPath -Raw -Encoding utf8
-                if (-not [string]::IsNullOrWhiteSpace($jsonContent)) {
-                    $originalVideos = ConvertFrom-Json $jsonContent
-                } else {
-                    $originalVideos = @()
-                }
-            } catch {
-                $originalVideos = @()
-            }
-        } else {
-            $originalVideos = @()
-        }
+        $originalVideos = @()
     }
     # Deduplicate old Lucifer Donghua episodes replaced by new Animexin ones
     $cleanOriginals = @()

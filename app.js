@@ -1630,6 +1630,79 @@ function switchToNextWorkingMirror(reason = "Server unavailable") {
     }
 }
 
+const DAILYMOTION_PLAYER_ID = 'xhojl';
+
+function extractDailymotionVideoId(url) {
+    if (!url || typeof url !== 'string') return null;
+    const match = url.match(/(?:(?:dailymotion|daylimotion)\.com\/(?:embed\/video|video)\/|geo\.dailymotion\.com\/player(?:\/[a-zA-Z0-9]+)?\.html\?[^"'\s]*?\bvideo=|dai\.ly\/)([a-zA-Z0-9]+)/i);
+    return match ? match[1] : null;
+}
+
+function isDailymotionEmbedUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /(?:dailymotion\.com|daylimotion\.com|geo\.dailymotion\.com|dai\.ly)/i.test(url);
+}
+
+function normalizeMirrorUrl(url) {
+    if (!url || typeof url !== 'string') return url;
+    let normalized = url.trim();
+    if (normalized.startsWith('//')) {
+        normalized = 'https:' + normalized;
+    }
+    if (isDailymotionEmbedUrl(normalized)) {
+        const videoId = extractDailymotionVideoId(normalized);
+        if (videoId) {
+            return `https://geo.dailymotion.com/player/${DAILYMOTION_PLAYER_ID}.html?video=${videoId}`;
+        }
+    }
+    return normalized;
+}
+
+function getIframeReferrerPolicy(srcUrl) {
+    if (!srcUrl) return '';
+    if (isDailymotionEmbedUrl(srcUrl)) return 'origin';
+    if (/rumble\.com/i.test(srcUrl)) return 'no-referrer';
+    return '';
+}
+
+function prepareEmbedHtml(rawHtml) {
+    let embedHtml = rawHtml
+        .replace(/title="([^"]*)"/g, (match, titleContent) => {
+            const sanitizedTitle = titleContent.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime');
+            return `title="${sanitizedTitle}"`;
+        })
+        .replace(/itemprop="name"\s+content="([^"]*)"/g, (match, content) => {
+            return `itemprop="name" content="${content.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime')}"`;
+        })
+        .replace(/itemprop="description"\s+content="([^"]*)"/g, (match, content) => {
+            return `itemprop="description" content="${content.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime')}"`;
+        });
+
+    embedHtml = embedHtml.replace(/<iframe\b([^>]*)>/gi, (fullMatch, attrs) => {
+        let updatedAttrs = attrs.replace(/(\bsrc\s*=\s*)(["'])([^"']+)\2/gi, (m, prefix, quote, srcVal) => {
+            return `${prefix}${quote}${normalizeMirrorUrl(srcVal)}${quote}`;
+        });
+
+        const srcMatch = updatedAttrs.match(/\bsrc\s*=\s*(["'])([^"']+)\1/i);
+        const srcUrl = srcMatch ? srcMatch[2] : '';
+        const refPolicy = getIframeReferrerPolicy(srcUrl);
+
+        if (refPolicy) {
+            updatedAttrs = updatedAttrs.replace(/\s*\breferrerpolicy\s*=\s*(["'])[^"']*\1/gi, '');
+            updatedAttrs += ` referrerpolicy="${refPolicy}"`;
+        }
+
+        if (isDailymotionEmbedUrl(srcUrl)) {
+            updatedAttrs = updatedAttrs.replace(/\s*\ballow\s*=\s*(["'])[^"']*\1/gi, '');
+            updatedAttrs += ` allow="autoplay; fullscreen; picture-in-picture; web-share"`;
+        }
+
+        return `<iframe${updatedAttrs}>`;
+    });
+
+    return embedHtml;
+}
+
 // Load mirror HTML/Iframe into container
 function loadMirrorPlayer(mirror, videoTitle) {
     if (!mirror) return;
@@ -1662,23 +1735,15 @@ function loadMirrorPlayer(mirror, videoTitle) {
         return;
     }
     
-    // Inject mirror html safely
-    let embedHtml = mirror.embedHtml || '';
-    if (embedHtml) {
-        // Sanitize any instances of AnimeXin in titles/attributes inside iframe
-        embedHtml = embedHtml.replace(/title="([^"]*)"/g, (match, titleContent) => {
-            const sanitizedTitle = titleContent.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime');
-            return `title="${sanitizedTitle}"`;
-        });
-        embedHtml = embedHtml.replace(/itemprop="name"\s+content="([^"]*)"/g, (match, content) => {
-            return `itemprop="name" content="${content.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime')}"`;
-        });
-        embedHtml = embedHtml.replace(/itemprop="description"\s+content="([^"]*)"/g, (match, content) => {
-            return `itemprop="description" content="${content.replace(/AnimeXin(?:\.dev)?/gi, 'FallenAnime')}"`;
-        });
-        playerContainer.innerHTML = embedHtml;
+    // Inject mirror html safely with Dailymotion player/referrer normalization
+    const rawEmbedHtml = mirror.embedHtml || '';
+    if (rawEmbedHtml) {
+        playerContainer.innerHTML = prepareEmbedHtml(rawEmbedHtml);
     } else if (mirror.embedUrl) {
-        playerContainer.innerHTML = `<iframe src="${mirror.embedUrl}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
+        const safeUrl = normalizeMirrorUrl(mirror.embedUrl);
+        const refPolicy = getIframeReferrerPolicy(safeUrl);
+        const refAttr = refPolicy ? ` referrerpolicy="${refPolicy}"` : '';
+        playerContainer.innerHTML = `<iframe src="${safeUrl}"${refAttr} frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; web-share"></iframe>`;
     } else {
         playerContainer.innerHTML = `<div class="player-placeholder"><p>No play method available for this server.</p></div>`;
         return;
