@@ -1,40 +1,36 @@
-﻿[16:52:29] ==========================================
-[16:52:29] Starting Video Sync: 12/01/2026 16:52:29
-[16:52:29] Mode: Incremental Sync (RSS)
-[16:52:29] ==========================================
-[16:52:30] Loaded 11717 existing videos from local database.
-[16:52:36] [Animexin] Scanning recent release pages 1 to 10...
-[16:52:36] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[16:52:37] [Animexin] Found 32 episode links on page 1.
-[16:52:37] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[16:52:40] [Animexin] Found 21 episode links on page 2.
-[16:52:40] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[16:52:41] [Animexin] Found 15 episode links on page 3.
-[16:52:41] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[16:52:45] [Animexin] Found 14 episode links on page 4.
-[16:52:45] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[16:52:46] [Animexin] Found 18 episode links on page 5.
-[16:52:46] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[16:52:47] [Animexin] Found 16 episode links on page 6.
-[16:52:47] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[16:52:48] [Animexin] Found 15 episode links on page 7.
-[16:52:48] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[16:52:49] [Animexin] Found 11 episode links on page 8.
-[16:52:49] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[16:52:50] [Animexin] Found 12 episode links on page 9.
-[16:52:50] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[16:52:50] [Animexin] Found 10 episode links on page 10.
-[16:52:50] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[16:52:52] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-44-252-indonesia-english-sub/
-[16:53:03] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
-[16:53:12] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-105-indonesia-english-sub/
-[16:53:18] Found 2 new episodes to scrape.
-[16:53:19] [1/2] Scraping: Perfect World Movie: Nine Tribulations Burning Heaven
-[16:53:19] URL: https://animexin.dev/perfect-world-movie-nine-tribulations-burning-heaven/
-[16:53:19] Success: Scraped 15 mirrors and 6 download links.
-[16:53:20] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
-[16:53:24] Checkpoint: Saved 1 new items to videos.json (Total database: 11718 items).
-[16:53:25] Checkpoint: Generated and saved catalog.json (Size: 3875 KB).
-[16:53:25] ==========================================
-[16:53:25] Sync Completed: 12/01/2026 16:53:25
-[16:53:25] ==========================================
+﻿[16:57:31] ==========================================
+[16:57:31] Starting Video Sync: 12/01/2026 16:57:31
+[16:57:31] Mode: Incremental Sync (RSS)
+[16:57:31] ==========================================
+[16:57:31] Loaded 11718 existing videos from local database.
+[16:57:37] [Animexin] Scanning recent release pages 1 to 10...
+[16:57:37] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[16:57:39] [Animexin] Found 29 episode links on page 1.
+[16:57:39] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[16:57:39] [Animexin] Found 22 episode links on page 2.
+[16:57:39] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[16:57:40] [Animexin] Found 19 episode links on page 3.
+[16:57:40] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[16:57:41] [Animexin] Found 16 episode links on page 4.
+[16:57:41] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[16:57:42] [Animexin] Found 14 episode links on page 5.
+[16:57:42] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[16:57:43] [Animexin] Found 17 episode links on page 6.
+[16:57:43] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[16:57:45] [Animexin] Found 14 episode links on page 7.
+[16:57:45] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[16:57:46] [Animexin] Found 11 episode links on page 8.
+[16:57:46] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[16:57:47] [Animexin] Found 12 episode links on page 9.
+[16:57:47] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[16:57:49] [Animexin] Found 12 episode links on page 10.
+[16:57:49] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[16:57:50] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-44-252-indonesia-english-sub/
+[16:57:59] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
+[16:58:07] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-105-indonesia-english-sub/
+[16:58:10] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-20-indonesia-english-sub/
+[16:58:11] Found 1 new episodes to scrape.
+[16:58:12] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
+[16:58:12] ==========================================
+[16:58:12] Sync Completed: 12/01/2026 16:58:12
+[16:58:12] ==========================================
