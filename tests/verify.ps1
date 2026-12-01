@@ -59,8 +59,12 @@ Assert-True ($catalog.Count -gt 11000) "catalog.json parses cleanly with $($cata
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="
 if ($appJs -match "DAILYMOTION_PLAYER_ID\s*=\s*'([^']+)'") {
     $playerId = $Matches[1]
-    $dmStatus = curl.exe -s -o NUL -w "%{http_code}" "https://geo.dailymotion.com/player/$playerId.html?video=k2Cb4BheSLUiqqyR2Ix"
-    Assert-True ($dmStatus -eq '200') "Active Dailymotion player '$playerId' returned HTTP $dmStatus (expected 200)"
+    try {
+        $dmResp = Invoke-WebRequest -Uri "https://geo.dailymotion.com/player/$playerId.html?video=k2Cb4BheSLUiqqyR2Ix" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36' }
+        Assert-True ($dmResp.StatusCode -eq 200) "Active Dailymotion player '$playerId' returned HTTP $($dmResp.StatusCode) (expected 200)"
+    } catch {
+        Assert-True $false "Active Dailymotion player '$playerId' request failed: $($_.Exception.Message)"
+    }
 } else {
     Assert-True $false "Could not locate DAILYMOTION_PLAYER_ID in app.js"
 }
