@@ -16,6 +16,10 @@ on:
         default: '250'
         type: string
 
+concurrency:
+  group: fallenanime-sync
+  cancel-in-progress: false
+
 permissions:
   contents: write # Grants the workflow permission to commit the updated database back to your repository
 
@@ -48,24 +52,37 @@ jobs:
               ./sync-videos.ps1 -Limit $limitVal
           }
           
-      - name: Generate updated sitemap
-        shell: pwsh
-        run: |
-          ./generate-sitemap.ps1
-
       - name: Check for changes
         id: git-check
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
+          if [ -n "$(git status --porcelain catalog.json episodes/ thumbnails/)" ]; then
             echo "changes=true" >> $GITHUB_OUTPUT
           fi
+
+      - name: Generate updated sitemap
+        if: steps.git-check.outputs.changes == 'true'
+        shell: pwsh
+        run: |
+          ./generate-sitemap.ps1
           
       - name: Commit and Push changes
         if: steps.git-check.outputs.changes == 'true'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
           git commit -m "System: Auto-synced latest episodes and updated sitemap"
-          git pull --rebase --autostash origin main
-          git push origin main
+          if ! git push origin main; then
+            echo "Push conflicted; rebasing or re-syncing cleanly on origin/main..."
+            git fetch origin main
+            if ! git pull --rebase --autostash origin main; then
+              git rebase --abort || true
+              git reset --hard origin/main
+              pwsh -Command "./sync-videos.ps1 -Limit 250; ./generate-sitemap.ps1"
+              if [ -n "$(git status --porcelain catalog.json episodes/ thumbnails/)" ]; then
+                git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
+                git commit -m "System: Auto-synced latest episodes and updated sitemap"
+              fi
+            fi
+            git push origin main || true
+          fi

@@ -1,0 +1,28 @@
+name: Verify Player & Sync Health
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'style.css'
+      - 'sync-videos.ps1'
+      - 'sync-and-push.ps1'
+      - 'generate-sitemap.ps1'
+      - 'tests/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run FallenAnime regression verification suite
+        shell: pwsh
+        run: ./tests/verify.ps1

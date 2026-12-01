@@ -1631,6 +1631,7 @@ function switchToNextWorkingMirror(reason = "Server unavailable") {
 }
 
 const DAILYMOTION_PLAYER_ID = 'xhojl';
+const RETIRED_DAILYMOTION_PLAYER_IDS = new Set(['xaahe']);
 
 function extractDailymotionVideoId(url) {
     if (!url || typeof url !== 'string') return null;
@@ -1652,7 +1653,11 @@ function normalizeMirrorUrl(url) {
     if (isDailymotionEmbedUrl(normalized)) {
         const videoId = extractDailymotionVideoId(normalized);
         if (videoId) {
-            return `https://geo.dailymotion.com/player/${DAILYMOTION_PLAYER_ID}.html?video=${videoId}`;
+            const existingPlayerMatch = normalized.match(/geo\.dailymotion\.com\/player\/([a-zA-Z0-9]+)\.html\?/i);
+            const playerId = (existingPlayerMatch && !RETIRED_DAILYMOTION_PLAYER_IDS.has(existingPlayerMatch[1].toLowerCase()))
+                ? existingPlayerMatch[1]
+                : DAILYMOTION_PLAYER_ID;
+            return `https://geo.dailymotion.com/player/${playerId}.html?video=${videoId}`;
         }
     }
     return normalized;

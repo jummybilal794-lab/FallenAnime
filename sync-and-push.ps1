@@ -1,5 +1,5 @@
 # sync-and-push.ps1
-# Automates synchronization, sitemap generation, and pushes changes to GitHub
+# Self-healing automated synchronization, sitemap generation, and GitHub push
 
 $repoPath = "C:\Users\jummy\OneDrive\Documents\GitHub\FallenAnime"
 Set-Location $repoPath
@@ -14,24 +14,49 @@ if ($gitFolder -and (Test-Path $gitFolder)) {
     $env:PATH = "$gitFolder;$env:PATH"
 }
 
-# 1. Clean volatile log state and pull latest remote changes first to prevent divergence
+function Sync-CleanWithOrigin {
+    # Recover cleanly if any previous rebase or merge was left incomplete
+    & git rebase --abort 2>$null | Out-Null
+    & git merge --abort 2>$null | Out-Null
+
+    # Discard volatile log/sitemap modifications before pulling
+    & git checkout -- sync.log sitemap.xml 2>$null | Out-Null
+    & git fetch origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "git fetch origin main failed; continuing with local state."
+        return
+    }
+
+    & git pull --rebase --autostash origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Rebase diverged or conflicted; recovering local branch cleanly to origin/main..."
+        & git rebase --abort 2>$null | Out-Null
+        & git reset --hard origin/main
+    }
+}
+
+# 1. Align cleanly with origin/main first so we never diverge or push stale data
 Write-Host "=========================================="
 Write-Host "Checking for latest changes from GitHub..."
-try {
-    & git checkout -- sync.log 2>$null
-    & git fetch origin main
-    & git pull --rebase --autostash origin main
-} catch {
-    Write-Warning "Git pull --rebase notice: $_"
-}
+Sync-CleanWithOrigin
 
 # 2. Run local synchronization
 Write-Host "=========================================="
 Write-Host "Starting video database sync from Animexin..."
 & "$repoPath\sync-videos.ps1" -Limit 100
+
+# 3. Check if actual content (catalog, episodes, or thumbnails) changed before generating sitemap/committing
+$contentChanges = & git status --porcelain catalog.json episodes/ thumbnails/
+if (-not $contentChanges) {
+    Write-Host "No new episodes or thumbnails to commit. Keeping working tree clean."
+    & git checkout -- sync.log 2>$null | Out-Null
+    Write-Host "=========================================="
+    exit 0
+}
+
 & "$repoPath\generate-sitemap.ps1"
 
-# 3. Commit and push changes directly from repository
+# 4. Commit and push changes with conflict-safe retry
 Write-Host "Committing and pushing to GitHub..."
 try {
     & git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
@@ -39,11 +64,23 @@ try {
     if ($LASTEXITCODE -ne 0) {
         & git commit -m "System: Auto-synced latest Animexin episodes and updated sitemap"
         
-        # Push with automatic retry/rebase if remote has new commits
         & git push origin main
         if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Push rejected or failed; pulling latest remote commits and retrying..."
+            Write-Warning "Push conflicted with remote updates; rebasing cleanly and retrying..."
+            & git fetch origin main
             & git pull --rebase --autostash origin main
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Rebase conflicted on generated files; resetting to origin/main and re-syncing cleanly..."
+                & git rebase --abort 2>$null | Out-Null
+                & git reset --hard origin/main
+                & "$repoPath\sync-videos.ps1" -Limit 100
+                & "$repoPath\generate-sitemap.ps1"
+                & git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
+                & git diff --cached --quiet
+                if ($LASTEXITCODE -ne 0) {
+                    & git commit -m "System: Auto-synced latest Animexin episodes and updated sitemap"
+                }
+            }
             & git push origin main
         }
         

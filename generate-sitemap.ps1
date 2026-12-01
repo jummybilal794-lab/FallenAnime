@@ -1,5 +1,5 @@
 # generate-sitemap.ps1
-# Script to generate sitemap.xml based on the videos.json database
+# Script to generate sitemap.xml based on the catalog.json / videos.json database
 
 $videosPath = Join-Path $PSScriptRoot "videos.json"
 $catalogPath = Join-Path $PSScriptRoot "catalog.json"
@@ -25,7 +25,7 @@ $sb = New-Object System.Text.StringBuilder(1000000)
 [void]$sb.AppendLine("  <url>`n    <loc>$baseUrl</loc>`n    <changefreq>daily</changefreq>`n    <priority>1.00</priority>`n  </url>")
 
 # Add each episode
-$nowIso = (Get-Date -Format "yyyy-MM-ddTHH:mm:ssZ")
+$nowIso = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 $count = $videos.Count
 for ($i = 0; $i -lt $count; $i++) {
     $v = $videos[$i]
@@ -37,15 +37,21 @@ for ($i = 0; $i -lt $count; $i++) {
     
     $dateStr = $nowIso
     if ($dateValue) {
-        # Check if it matches old MM/dd/yyyy HH:mm:ss format
-        if ($dateValue -match '(\d{2})/(\d{2})/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})') {
-            $dateStr = "$($Matches[3])-$($Matches[1])-$($Matches[2])T$($Matches[4]):$($Matches[5]):$($Matches[6])Z"
-        } elseif ($dateValue -match '^\d{4}-\d{2}-\d{2}') {
-            # Normalize to include T and Z if it's just a date
-            if ($dateValue -match '^\d{4}-\d{2}-\d{2}$') {
-                $dateStr = "${dateValue}T00:00:00Z"
-            } else {
-                $dateStr = $dateValue
+        if ($dateValue -is [DateTime]) {
+            $dateStr = $dateValue.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        } elseif ($dateValue -is [DateTimeOffset]) {
+            $dateStr = $dateValue.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        } else {
+            $dateText = "$dateValue".Trim()
+            # Check if it matches old MM/dd/yyyy HH:mm:ss format
+            if ($dateText -match '(\d{2})/(\d{2})/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})') {
+                $dateStr = "$($Matches[3])-$($Matches[1])-$($Matches[2])T$($Matches[4]):$($Matches[5]):$($Matches[6])Z"
+            } elseif ($dateText -match '^\d{4}-\d{2}-\d{2}') {
+                if ($dateText -match '^\d{4}-\d{2}-\d{2}$') {
+                    $dateStr = "${dateText}T00:00:00Z"
+                } else {
+                    $dateStr = $dateText
+                }
             }
         }
     }
