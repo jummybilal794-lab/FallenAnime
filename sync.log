@@ -1,43 +1,47 @@
-[04:38:40] ==========================================
-[04:38:40] Starting Video Sync: 12/02/2026 04:38:40
-[04:38:40] Mode: Incremental Sync (RSS)
-[04:38:40] ==========================================
-[04:38:41] Loaded 11727 existing videos from local database.
-[04:38:44] [Animexin] Scanning recent release pages 1 to 10...
-[04:38:44] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[04:38:45] [Animexin] Found 27 episode links on page 1.
-[04:38:45] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[04:38:45] [Animexin] Found 26 episode links on page 2.
-[04:38:45] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[04:38:46] [Animexin] Found 14 episode links on page 3.
-[04:38:46] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[04:38:46] [Animexin] Found 12 episode links on page 4.
-[04:38:46] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[04:38:46] [Animexin] Found 15 episode links on page 5.
-[04:38:46] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[04:38:47] [Animexin] Found 16 episode links on page 6.
-[04:38:47] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[04:38:48] [Animexin] Found 16 episode links on page 7.
-[04:38:48] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[04:38:49] [Animexin] Found 11 episode links on page 8.
-[04:38:49] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[04:38:50] [Animexin] Found 11 episode links on page 9.
-[04:38:50] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[04:38:51] [Animexin] Found 12 episode links on page 10.
-[04:38:51] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[04:38:52] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-44-252-indonesia-english-sub/
-[04:38:53] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-187-indonesia-english-sub/
-[04:38:54] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
-[04:38:56] Found 3 new episodes to scrape.
-[04:38:56] [1/3] Scraping: The Guardian of Daxia Episode 21 Indonesia, English Sub
-[04:38:56] URL: https://animexin.dev/the-guardian-of-daxia-episode-21-indonesia-english-sub/
-[04:38:56] Success: Scraped 14 mirrors and 6 download links.
-[04:38:57] [2/3] Scraping: Yi Nian Yong Heng [A Will Eternal] Episode 187 Indonesia, English Sub
-[04:38:57] URL: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-187-indonesia-english-sub/
-[04:38:57] Success: Scraped 14 mirrors and 6 download links.
-[04:38:57] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[04:38:58] Checkpoint: Saved 2 new items to videos.json (Total database: 11729 items).
-[04:38:58] Checkpoint: Generated and saved catalog.json (Size: 3870 KB).
-[04:38:58] ==========================================
-[04:38:58] Sync Completed: 12/02/2026 04:38:58
-[04:38:58] ==========================================
+[05:12:27] ==========================================
+[05:12:27] Starting Video Sync: 12/03/2026 05:12:27
+[05:12:27] Mode: Incremental Sync (RSS)
+[05:12:27] ==========================================
+[05:12:28] Loaded 11729 existing videos from local database.
+[05:12:29] [Animexin] Scanning recent release pages 1 to 10...
+[05:12:29] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[05:12:30] [Animexin] Found 27 episode links on page 1.
+[05:12:30] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[05:12:31] [Animexin] Found 23 episode links on page 2.
+[05:12:31] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[05:12:31] [Animexin] Found 16 episode links on page 3.
+[05:12:31] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[05:12:31] [Animexin] Found 16 episode links on page 4.
+[05:12:31] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[05:12:32] [Animexin] Found 11 episode links on page 5.
+[05:12:32] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[05:12:33] [Animexin] Found 15 episode links on page 6.
+[05:12:33] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[05:12:34] [Animexin] Found 18 episode links on page 7.
+[05:12:34] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[05:12:35] [Animexin] Found 12 episode links on page 8.
+[05:12:35] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[05:12:36] [Animexin] Found 14 episode links on page 9.
+[05:12:36] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[05:12:37] [Animexin] Found 13 episode links on page 10.
+[05:12:37] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[05:12:40] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-21-indonesia-english-sub/
+[05:12:41] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-187-indonesia-english-sub/
+[05:12:43] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
+[05:12:44] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-44-252-indonesia-english-sub/
+[05:12:46] Found 4 new episodes to scrape.
+[05:12:46] [1/4] Scraping: Against the Gods Episode 66 Indonesia, English Sub
+[05:12:46] URL: https://animexin.dev/against-the-gods-episode-66-indonesia-english-sub/
+[05:12:46] Success: Scraped 15 mirrors and 6 download links.
+[05:12:47] [2/4] Scraping: Oriental Martial Academy Episode 21 Indonesia, English Sub
+[05:12:47] URL: https://animexin.dev/oriental-martial-academy-episode-21-indonesia-english-sub/
+[05:12:47] Success: Scraped 14 mirrors and 6 download links.
+[05:12:47] [3/4] Scraping: Spiritual Realm Walker Episode 15 Indonesia, English Sub
+[05:12:47] URL: https://animexin.dev/spiritual-realm-walker-episode-15-indonesia-english-sub/
+[05:12:47] Success: Scraped 13 mirrors and 6 download links.
+[05:12:48] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[05:12:48] Checkpoint: Saved 3 new items to videos.json (Total database: 11732 items).
+[05:12:49] Checkpoint: Generated and saved catalog.json (Size: 3871 KB).
+[05:12:49] ==========================================
+[05:12:49] Sync Completed: 12/03/2026 05:12:49
+[05:12:49] ==========================================
