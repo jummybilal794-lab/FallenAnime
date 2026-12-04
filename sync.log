@@ -1,47 +1,60 @@
-[05:12:27] ==========================================
-[05:12:27] Starting Video Sync: 12/03/2026 05:12:27
-[05:12:27] Mode: Incremental Sync (RSS)
-[05:12:27] ==========================================
-[05:12:28] Loaded 11729 existing videos from local database.
-[05:12:29] [Animexin] Scanning recent release pages 1 to 10...
-[05:12:29] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[05:12:30] [Animexin] Found 27 episode links on page 1.
-[05:12:30] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[05:12:31] [Animexin] Found 23 episode links on page 2.
-[05:12:31] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[05:12:31] [Animexin] Found 16 episode links on page 3.
-[05:12:31] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[05:12:31] [Animexin] Found 16 episode links on page 4.
-[05:12:31] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[05:12:32] [Animexin] Found 11 episode links on page 5.
-[05:12:32] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[05:12:33] [Animexin] Found 15 episode links on page 6.
-[05:12:33] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[05:12:34] [Animexin] Found 18 episode links on page 7.
-[05:12:34] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[05:12:35] [Animexin] Found 12 episode links on page 8.
-[05:12:35] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[05:12:36] [Animexin] Found 14 episode links on page 9.
-[05:12:36] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[05:12:37] [Animexin] Found 13 episode links on page 10.
-[05:12:37] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[05:12:40] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-21-indonesia-english-sub/
-[05:12:41] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-187-indonesia-english-sub/
-[05:12:43] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
-[05:12:44] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-44-252-indonesia-english-sub/
-[05:12:46] Found 4 new episodes to scrape.
-[05:12:46] [1/4] Scraping: Against the Gods Episode 66 Indonesia, English Sub
-[05:12:46] URL: https://animexin.dev/against-the-gods-episode-66-indonesia-english-sub/
-[05:12:46] Success: Scraped 15 mirrors and 6 download links.
-[05:12:47] [2/4] Scraping: Oriental Martial Academy Episode 21 Indonesia, English Sub
-[05:12:47] URL: https://animexin.dev/oriental-martial-academy-episode-21-indonesia-english-sub/
-[05:12:47] Success: Scraped 14 mirrors and 6 download links.
-[05:12:47] [3/4] Scraping: Spiritual Realm Walker Episode 15 Indonesia, English Sub
-[05:12:47] URL: https://animexin.dev/spiritual-realm-walker-episode-15-indonesia-english-sub/
-[05:12:47] Success: Scraped 13 mirrors and 6 download links.
-[05:12:48] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[05:12:48] Checkpoint: Saved 3 new items to videos.json (Total database: 11732 items).
-[05:12:49] Checkpoint: Generated and saved catalog.json (Size: 3871 KB).
-[05:12:49] ==========================================
-[05:12:49] Sync Completed: 12/03/2026 05:12:49
-[05:12:49] ==========================================
+[06:03:25] ==========================================
+[06:03:25] Starting Video Sync: 12/04/2026 06:03:25
+[06:03:25] Mode: Incremental Sync (RSS)
+[06:03:25] ==========================================
+[06:03:26] Loaded 11732 existing videos from local database.
+[06:03:27] [Animexin] Scanning recent release pages 1 to 10...
+[06:03:27] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[06:03:30] [Animexin] Found 30 episode links on page 1.
+[06:03:30] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[06:03:30] [Animexin] Found 20 episode links on page 2.
+[06:03:30] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[06:03:31] [Animexin] Found 15 episode links on page 3.
+[06:03:31] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[06:03:31] [Animexin] Found 15 episode links on page 4.
+[06:03:31] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[06:03:32] [Animexin] Found 12 episode links on page 5.
+[06:03:32] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[06:03:32] [Animexin] Found 14 episode links on page 6.
+[06:03:32] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[06:03:33] [Animexin] Found 14 episode links on page 7.
+[06:03:33] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[06:03:33] [Animexin] Found 15 episode links on page 8.
+[06:03:33] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[06:03:33] [Animexin] Found 11 episode links on page 9.
+[06:03:33] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[06:03:34] [Animexin] Found 15 episode links on page 10.
+[06:03:34] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[06:03:35] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-106-indonesia-english-sub/
+[06:03:38] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-21-indonesia-english-sub/
+[06:03:39] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-187-indonesia-english-sub/
+[06:03:41] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-662-indonesia-english-sub/
+[06:03:42] Found 9 new episodes to scrape.
+[06:03:42] [1/9] Scraping: The Great Ruler 3D Episode 102 Indonesia, English Sub
+[06:03:42] URL: https://animexin.dev/the-great-ruler-3d-episode-102-indonesia-english-sub/
+[06:03:42] Success: Scraped 15 mirrors and 6 download links.
+[06:03:43] [2/9] Scraping: The Demon Hunter [Chang Yuan Tu] Episode 106 Indonesia, English Sub
+[06:03:43] URL: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-106-indonesia-english-sub/
+[06:03:43] Success: Scraped 14 mirrors and 6 download links.
+[06:03:43] [3/9] Scraping: Against the Sky Supreme Episode 572 Indonesia, English Sub
+[06:03:43] URL: https://animexin.dev/against-the-sky-supreme-episode-572-indonesia-english-sub/
+[06:03:43] Success: Scraped 15 mirrors and 6 download links.
+[06:03:44] [4/9] Scraping: Jade Dynasty Season 4 Final Season Episode 18 Indonesia, English Sub
+[06:03:44] URL: https://animexin.dev/jade-dynasty-season-4-final-season-episode-18-indonesia-english-sub/
+[06:03:44] Success: Scraped 15 mirrors and 6 download links.
+[06:03:44] [5/9] Scraping: Ancient God Sovereign Episode 40 END Indonesia, English Sub
+[06:03:44] URL: https://animexin.dev/ancient-god-sovereign-episode-40-end-indonesia-english-sub/
+[06:03:44] Success: Scraped 15 mirrors and 6 download links.
+[06:03:45] [6/9] Scraping: The Guardian of Daxia Episode 22 Indonesia, English Sub
+[06:03:45] URL: https://animexin.dev/the-guardian-of-daxia-episode-22-indonesia-english-sub/
+[06:03:45] Success: Scraped 15 mirrors and 6 download links.
+[06:03:45] [7/9] Scraping: Xi Xing Ji: Asura Season 2 Episode 13 Indonesia, English Sub
+[06:03:45] URL: https://animexin.dev/xi-xing-ji-asura-season-2-episode-13-indonesia-english-sub/
+[06:03:45] Success: Scraped 15 mirrors and 6 download links.
+[06:03:46] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
+[06:03:46] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[06:03:47] Checkpoint: Saved 7 new items to videos.json (Total database: 11739 items).
+[06:03:47] Checkpoint: Generated and saved catalog.json (Size: 3873 KB).
+[06:03:47] ==========================================
+[06:03:47] Sync Completed: 12/04/2026 06:03:47
+[06:03:47] ==========================================
