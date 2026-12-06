@@ -1,43 +1,39 @@
-[22:21:26] ==========================================
-[22:21:26] Starting Video Sync: 12/05/2026 22:21:26
-[22:21:26] Mode: Incremental Sync (RSS)
-[22:21:26] ==========================================
-[22:21:26] Loaded 11748 existing videos from local database.
-[22:21:27] [Animexin] Scanning recent release pages 1 to 10...
-[22:21:27] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[22:21:28] [Animexin] Found 25 episode links on page 1.
-[22:21:28] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[22:21:28] [Animexin] Found 26 episode links on page 2.
-[22:21:28] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[22:21:29] [Animexin] Found 16 episode links on page 3.
-[22:21:29] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[22:21:29] [Animexin] Found 15 episode links on page 4.
-[22:21:29] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[22:21:30] [Animexin] Found 14 episode links on page 5.
-[22:21:30] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[22:21:30] [Animexin] Found 18 episode links on page 6.
-[22:21:30] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[22:21:31] [Animexin] Found 15 episode links on page 7.
-[22:21:31] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[22:21:32] [Animexin] Found 14 episode links on page 8.
-[22:21:32] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[22:21:33] [Animexin] Found 11 episode links on page 9.
-[22:21:33] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[22:21:34] [Animexin] Found 10 episode links on page 10.
-[22:21:34] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[22:21:35] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/dao-of-the-bizarre-immortal-episode-3-indonesia-english-sub/
-[22:21:36] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-663-indonesia-english-sub/
-[22:21:37] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-106-indonesia-english-sub/
-[22:21:39] Found 3 new episodes to scrape.
-[22:21:39] [1/3] Scraping: Dao of the Bizarre Immortal Episode 3 Indonesia, English Sub
-[22:21:39] URL: https://animexin.dev/dao-of-the-bizarre-immortal-episode-3-indonesia-english-sub/
-[22:21:39] Success: Scraped 14 mirrors and 6 download links.
-[22:21:39] [2/3] Scraping: Dao of the Bizarre Immortal Episode 2 Indonesia, English Sub
-[22:21:39] URL: https://animexin.dev/dao-of-the-bizarre-immortal-episode-2-indonesia-english-sub/
-[22:21:39] Success: Scraped 13 mirrors and 6 download links.
-[22:21:40] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
-[22:21:40] Checkpoint: Saved 2 new items to videos.json (Total database: 11750 items).
-[22:21:41] Checkpoint: Generated and saved catalog.json (Size: 3877 KB).
-[22:21:41] ==========================================
-[22:21:41] Sync Completed: 12/05/2026 22:21:41
-[22:21:41] ==========================================
+[04:00:20] ==========================================
+[04:00:20] Starting Video Sync: 12/06/2026 04:00:20
+[04:00:20] Mode: Incremental Sync (RSS)
+[04:00:20] ==========================================
+[04:00:20] Loaded 11750 existing videos from local database.
+[04:00:23] [Animexin] Scanning recent release pages 1 to 10...
+[04:00:23] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[04:00:24] [Animexin] Found 33 episode links on page 1.
+[04:00:24] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[04:00:24] [Animexin] Found 15 episode links on page 2.
+[04:00:24] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[04:00:24] [Animexin] Found 17 episode links on page 3.
+[04:00:24] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[04:00:25] [Animexin] Found 14 episode links on page 4.
+[04:00:25] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[04:00:26] [Animexin] Found 17 episode links on page 5.
+[04:00:26] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[04:00:27] [Animexin] Found 18 episode links on page 6.
+[04:00:27] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[04:00:28] [Animexin] Found 14 episode links on page 7.
+[04:00:28] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[04:00:29] [Animexin] Found 16 episode links on page 8.
+[04:00:29] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[04:00:30] [Animexin] Found 12 episode links on page 9.
+[04:00:30] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[04:00:31] [Animexin] Found 11 episode links on page 10.
+[04:00:31] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[04:00:34] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-663-indonesia-english-sub/
+[04:00:35] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-106-indonesia-english-sub/
+[04:00:37] Found 2 new episodes to scrape.
+[04:00:37] [1/2] Scraping: Martial Master Episode 715 Indonesia, English Sub
+[04:00:37] URL: https://animexin.dev/martial-master-episode-715-indonesia-english-sub/
+[04:00:37] Success: Scraped 15 mirrors and 6 download links.
+[04:00:38] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
+[04:00:39] Checkpoint: Saved 1 new items to videos.json (Total database: 11751 items).
+[04:00:39] Checkpoint: Generated and saved catalog.json (Size: 3877 KB).
+[04:00:39] ==========================================
+[04:00:39] Sync Completed: 12/06/2026 04:00:39
+[04:00:39] ==========================================
