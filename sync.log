@@ -1,43 +1,42 @@
-﻿[14:31:46] ==========================================
-[14:31:46] Starting Video Sync: 12/18/2026 14:31:46
-[14:31:46] Mode: Incremental Sync (RSS)
-[14:31:46] ==========================================
-[14:31:47] Loaded 11876 existing videos from local database.
-[14:31:57] [Animexin] Scanning recent release pages 1 to 10...
-[14:31:57] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[14:32:17] [Animexin] Found 36 episode links on page 1.
-[14:32:17] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[14:32:21] [Animexin] Found 20 episode links on page 2.
-[14:32:21] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[14:32:24] [Animexin] Found 16 episode links on page 3.
-[14:32:24] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[14:32:26] [Animexin] Found 17 episode links on page 4.
-[14:32:26] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[14:32:28] [Animexin] Found 11 episode links on page 5.
-[14:32:28] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[14:32:30] [Animexin] Found 17 episode links on page 6.
-[14:32:30] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[14:32:32] [Animexin] Found 16 episode links on page 7.
-[14:32:32] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[14:32:34] [Animexin] Found 10 episode links on page 8.
-[14:32:34] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[14:32:35] [Animexin] Found 12 episode links on page 9.
-[14:32:35] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[14:32:37] [Animexin] Found 12 episode links on page 10.
-[14:32:37] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[14:32:42] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-108-indonesia-english-sub/
-[14:32:51] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-667-indonesia-english-sub/
-[14:32:53] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
-[14:32:56] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-189-indonesia-english-sub/
-[14:33:04] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-46-254-indonesia-english-sub/
-[14:33:06] Found 3 new episodes to scrape.
-[14:33:07] [1/3] Scraping: Jade Dynasty Season 4 Final Season Episode 21 Indonesia, English Sub
-[14:33:07] URL: https://animexin.dev/jade-dynasty-season-4-final-season-episode-21-indonesia-english-sub/
-[14:33:08] Success: Scraped 15 mirrors and 4 download links.
-[14:33:09] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
-[14:33:10] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[14:33:19] Checkpoint: Saved 1 new items to videos.json (Total database: 11877 items).
-[14:33:20] Checkpoint: Generated and saved catalog.json (Size: 3921 KB).
-[14:33:20] ==========================================
-[14:33:20] Sync Completed: 12/18/2026 14:33:20
-[14:33:20] ==========================================
+﻿[18:01:28] ==========================================
+[18:01:28] Starting Video Sync: 12/18/2026 18:01:28
+[18:01:28] Mode: Incremental Sync (RSS)
+[18:01:28] ==========================================
+[18:01:29] Loaded 11877 existing videos from local database.
+[18:01:39] [Animexin] Scanning recent release pages 1 to 10...
+[18:01:39] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[18:01:41] [Animexin] Found 27 episode links on page 1.
+[18:01:41] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[18:01:42] [Animexin] Found 21 episode links on page 2.
+[18:01:42] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[18:01:44] [Animexin] Found 20 episode links on page 3.
+[18:01:44] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[18:01:45] [Animexin] Found 14 episode links on page 4.
+[18:01:45] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[18:01:47] [Animexin] Found 14 episode links on page 5.
+[18:01:47] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[18:01:47] [Animexin] Found 15 episode links on page 6.
+[18:01:47] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[18:01:49] [Animexin] Found 16 episode links on page 7.
+[18:01:49] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[18:01:50] [Animexin] Found 12 episode links on page 8.
+[18:01:50] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[18:01:52] [Animexin] Found 11 episode links on page 9.
+[18:01:52] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[18:01:53] [Animexin] Found 15 episode links on page 10.
+[18:01:53] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[18:01:57] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-108-indonesia-english-sub/
+[18:02:05] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-667-indonesia-english-sub/
+[18:02:06] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
+[18:02:10] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-189-indonesia-english-sub/
+[18:02:19] Found 3 new episodes to scrape.
+[18:02:20] [1/3] Scraping: Soul Land 2: The Peerless Tang Sect Episode 184 Indonesia, English Sub
+[18:02:20] URL: https://animexin.dev/soul-land-2-the-peerless-tang-sect-episode-184-indonesia-english-sub/
+[18:02:20] Success: Scraped 15 mirrors and 4 download links.
+[18:02:21] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
+[18:02:22] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[18:02:26] Checkpoint: Saved 1 new items to videos.json (Total database: 11878 items).
+[18:02:27] Checkpoint: Generated and saved catalog.json (Size: 3921 KB).
+[18:02:27] ==========================================
+[18:02:27] Sync Completed: 12/18/2026 18:02:27
+[18:02:27] ==========================================
