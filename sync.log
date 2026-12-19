@@ -1,42 +1,56 @@
-[02:18:14] ==========================================
-[02:18:14] Starting Video Sync: 12/19/2026 02:18:14
-[02:18:14] Mode: Incremental Sync (RSS)
-[02:18:14] ==========================================
-[02:18:14] Loaded 11879 existing videos from local database.
-[02:18:17] [Animexin] Scanning recent release pages 1 to 10...
-[02:18:17] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[02:18:18] [Animexin] Found 24 episode links on page 1.
-[02:18:18] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[02:18:18] [Animexin] Found 16 episode links on page 2.
-[02:18:18] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[02:18:19] [Animexin] Found 23 episode links on page 3.
-[02:18:19] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[02:18:21] [Animexin] Found 15 episode links on page 4.
-[02:18:21] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[02:18:22] [Animexin] Found 13 episode links on page 5.
-[02:18:22] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[02:18:23] [Animexin] Found 17 episode links on page 6.
-[02:18:23] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[02:18:25] [Animexin] Found 16 episode links on page 7.
-[02:18:25] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[02:18:26] [Animexin] Found 11 episode links on page 8.
-[02:18:26] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[02:18:27] [Animexin] Found 16 episode links on page 9.
-[02:18:27] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[02:18:27] [Animexin] Found 14 episode links on page 10.
-[02:18:27] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[02:18:30] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-108-indonesia-english-sub/
-[02:18:34] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-667-indonesia-english-sub/
-[02:18:35] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
-[02:18:37] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-189-indonesia-english-sub/
-[02:18:39] Found 3 new episodes to scrape.
-[02:18:39] [1/3] Scraping: A Good Day to Ascend Episode 25 Indonesia, English Sub
-[02:18:39] URL: https://animexin.dev/a-good-day-to-ascend-episode-25-indonesia-english-sub/
-[02:18:39] Success: Scraped 15 mirrors and 4 download links.
-[02:18:40] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
-[02:18:40] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[02:18:41] Checkpoint: Saved 1 new items to videos.json (Total database: 11880 items).
-[02:18:42] Checkpoint: Generated and saved catalog.json (Size: 3921 KB).
-[02:18:42] ==========================================
-[02:18:42] Sync Completed: 12/19/2026 02:18:42
-[02:18:42] ==========================================
+[09:24:42] ==========================================
+[09:24:42] Starting Video Sync: 12/19/2026 09:24:42
+[09:24:42] Mode: Incremental Sync (RSS)
+[09:24:42] ==========================================
+[09:24:42] Loaded 11880 existing videos from local database.
+[09:24:44] [Animexin] Scanning recent release pages 1 to 10...
+[09:24:44] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[09:24:45] [Animexin] Found 26 episode links on page 1.
+[09:24:45] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[09:24:45] [Animexin] Found 18 episode links on page 2.
+[09:24:45] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[09:24:45] [Animexin] Found 18 episode links on page 3.
+[09:24:45] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[09:24:46] [Animexin] Found 20 episode links on page 4.
+[09:24:46] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[09:24:47] [Animexin] Found 18 episode links on page 5.
+[09:24:47] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[09:24:48] [Animexin] Found 17 episode links on page 6.
+[09:24:48] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[09:24:49] [Animexin] Found 16 episode links on page 7.
+[09:24:49] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[09:24:50] [Animexin] Found 10 episode links on page 8.
+[09:24:50] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[09:24:51] [Animexin] Found 10 episode links on page 9.
+[09:24:51] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[09:24:52] [Animexin] Found 11 episode links on page 10.
+[09:24:52] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[09:24:54] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-first-order-season-2-episode-2-indonesia-english-sub/
+[09:24:56] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-667-indonesia-english-sub/
+[09:24:56] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/the-demon-hunter-chang-yuan-tu-episode-108-indonesia-english-sub/
+[09:24:57] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
+[09:24:59] Found 7 new episodes to scrape.
+[09:24:59] [1/7] Scraping: Beyond Time’s Gaze Episode 53 Indonesia, English Sub
+[09:24:59] URL: https://animexin.dev/beyond-times-gaze-episode-53-indonesia-english-sub/
+[09:24:59] Success: Scraped 15 mirrors and 4 download links.
+[09:24:59] [2/7] Scraping: A Record Of Mortal’s Journey To Immortality Episode 205 Indonesia, English Sub
+[09:24:59] URL: https://animexin.dev/a-record-of-mortals-journey-to-immortality-episode-205-indonesia-english-sub/
+[09:24:59] Success: Scraped 15 mirrors and 4 download links.
+[09:25:00] [3/7] Scraping: Wan Jie Du Zun [Ten Thousand Worlds] Episode 510 Indonesia, English Sub
+[09:25:00] URL: https://animexin.dev/wan-jie-du-zun-ten-thousand-worlds-episode-510-indonesia-english-sub/
+[09:25:00] Success: Scraped 15 mirrors and 4 download links.
+[09:25:01] [4/7] Scraping: The First Order Season 2 Episode 2 Indonesia, English Sub
+[09:25:01] URL: https://animexin.dev/the-first-order-season-2-episode-2-indonesia-english-sub/
+[09:25:01] Success: Scraped 15 mirrors and 4 download links.
+[09:25:02] [5/7] Scraping: 100.000 Years of Refining Qi Episode 404 Indonesia, English Sub
+[09:25:02] URL: https://animexin.dev/100-000-years-of-refining-qi-episode-404-indonesia-english-sub/
+[09:25:02] Success: Scraped 15 mirrors and 4 download links.
+[09:25:02] [6/7] Scraping: The First Order Season 2 Episode 1 Indonesia, English Sub
+[09:25:02] URL: https://animexin.dev/the-first-order-season-2-episode-1-indonesia-english-sub/
+[09:25:02] Success: Scraped 15 mirrors and 4 download links.
+[09:25:03] Skipping duplicate episode by title key: The Demon Hunter [Chang Yuan Tu] Episode 47 Indonesia, English Sub
+[09:25:04] Checkpoint: Saved 6 new items to videos.json (Total database: 11886 items).
+[09:25:04] Checkpoint: Generated and saved catalog.json (Size: 3923 KB).
+[09:25:04] ==========================================
+[09:25:04] Sync Completed: 12/19/2026 09:25:04
+[09:25:04] ==========================================
