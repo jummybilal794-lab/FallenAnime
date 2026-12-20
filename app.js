@@ -162,11 +162,13 @@ window.handleImageError = function(img) {
         return;
     }
     
-    // Tier 2: If jsDelivr failed, try direct animexin.vip WordPress CDN
-    if (attempts <= 1) {
-        const file = currentSrc.split('/').pop().split('?')[0];
-        img.src = 'https://animexin.vip/wp-content/uploads/2026/07/' + file;
-        return;
+    // Tier 2: Try known local series thumbnail by alt/title before logo fallback
+    if (attempts <= 1 && img.alt && typeof getFallbackThumbnailForTitle === 'function') {
+        const seriesThumb = getFallbackThumbnailForTitle(img.alt);
+        if (seriesThumb && !currentSrc.endsWith(seriesThumb)) {
+            img.src = seriesThumb;
+            return;
+        }
     }
     
     // Tier 3: Final fallback to logo.png
@@ -199,6 +201,58 @@ function fixThumbnailUrl(url) {
     return url;
 }
 // Normalizes and maps thumbnails to clean series versions by source (Animexin vs LuciferDonghua)
+const SERIES_THUMBNAIL_FALLBACK_MAP = {
+    "beyond time": "Beyond-Time-Gaze-S2.webp",
+    "mortal": "A-record-Mortal-2026.jpg",
+    "battle through the heavens": "BTTH-S5-Ax.jpg",
+    "battle through the heaven": "BTTH-S5-Ax.jpg",
+    "ancient god sovereign": "Ancient-God-Sovereign.jpg",
+    "against the sky supreme": "against-the-sky-supreme.webp",
+    "against the gods": "Against-the-Gods.jpg",
+    "spiritual realm walker": "Spiritual-Realm-Walker.jpg",
+    "yi nian yong heng": "A-Will-Eternal.jpg",
+    "a will eternal": "A-Will-Eternal.jpg",
+    "raised by demons": "Raised-by-Demons-Panda-Li.jpg",
+    "panda li": "Raised-by-Demons-Panda-Li.jpg",
+    "aliens among immortals": "Aliens-Among-Immortals.jpg",
+    "under the gate": "Under-the-Gate.jpg",
+    "the great ruler": "The-Great-Ruler-3D.jpg",
+    "eternal supreme": "The-Eternal-Supreme-Li-Yunxiao-New.jpg",
+    "li yunxiao": "The-Eternal-Supreme-Li-Yunxiao-New.jpg",
+    "renegade immortal": "Renegade-Immortal-Ascendant.jpg",
+    "martial master": "Martial-Master-2026.jpg",
+    "tales of herding gods": "Tales-of-Herding-Gods-Arc.jpg",
+    "golden curse": "Golden-Curse.jpg",
+    "ten thousand worlds": "Wan-Jie-Du-Zun-2026.jpg",
+    "wan jie du zun": "Wan-Jie-Du-Zun-2026.jpg",
+    "tales of demons and gods": "Tales-of-Demons-and-Gods.jpg",
+    "refining qi": "100-000-Years-of-Refining-Qi.jpg",
+    "a good day to ascend": "A-Good-Day-to-Ascend.jpg",
+    "soul land 2": "Soul-Land-2-Tang-Sect.jpg",
+    "the demon hunter": "The-Demon-Hunter.jpg",
+    "supreme god emperor": "Supreme-God-Emperor.jpg",
+    "perfect world": "perfect-world-04-26.jpg",
+    "shrouding the heavens": "Shrouding-the-Heavens-Arc.jpg",
+    "swallowed star": "Swallowed-Star-S5.jpg",
+    "throne of seal": "Throne-of-Seal-Shen-Yin-Wangzuo.webp",
+    "gu an": "Gu-An.jpg",
+    "jade dynasty": "Jade-Dynasty.jpg",
+    "slay the gods": "Slay-The-Gods.jpg",
+    "immortality": "Immortality-Yong-Sheng.jpg",
+    "ever night": "Ever-Night.jpg",
+    "martial universe": "Martial-Universe-Wu-Dong-Qian-Kun-Season-7.jpg",
+    "purple river": "Purple-River.jpg"
+};
+
+function getFallbackThumbnailForTitle(title) {
+    if (!title) return '';
+    const lower = title.toLowerCase();
+    for (const [k, file] of Object.entries(SERIES_THUMBNAIL_FALLBACK_MAP)) {
+        if (lower.includes(k)) return 'thumbnails/' + file;
+    }
+    return '';
+}
+
 function normalizeThumbnails() {
     const cleanThumbsAnimexin = {};
     const cleanThumbsLucifer = {};
@@ -401,7 +455,7 @@ function normalizeThumbnails() {
         
         if (isLucifer) {
             // Lucifer Donghua source handling
-            if (v.thumbnail && (v.thumbnail.includes('luciferdonghua') || v.thumbnail.includes('wp.com'))) {
+            if (v.thumbnail && (v.thumbnail.startsWith('thumbnails/') || v.thumbnail.includes('luciferdonghua') || v.thumbnail.includes('wp.com'))) {
                 v.thumbnail = fixThumbnailUrl(v.thumbnail);
             } else if (key && cleanThumbsLucifer[key]) {
                 v.thumbnail = cleanThumbsLucifer[key];
@@ -966,6 +1020,10 @@ function handleHashRoute() {
 function showWatchView(index, scroll = true) {
     const video = allVideos[index];
     if (!video) return;
+
+    if (scroll && window._failedMirrors) {
+        window._failedMirrors.clear();
+    }
 
     // Show watch section, collapse catalog view spacing
     watchSection.style.display = 'block';
@@ -1542,6 +1600,19 @@ function hideWatchView() {
 }
 
 // Check if mirror is a placeholder / not released yet
+function isDeadMirrorHost(text) {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return lower.includes('fembed.com') ||
+           lower.includes('sbbrisk.com') ||
+           lower.includes('streamsb') ||
+           lower.includes('streamhub') ||
+           lower.includes('verystream') ||
+           lower.includes('openload') ||
+           lower.includes('streamango') ||
+           lower.includes('vidoza');
+}
+
 function isPlaceholderMirror(mirror) {
     if (!mirror) return false;
     const url = (mirror.embedUrl || '').toLowerCase();
@@ -1612,7 +1683,7 @@ function switchToNextWorkingMirror(reason = "Server unavailable") {
     window._failedMirrors.add(currentIdx);
     
     // Find next untried mirror (mirrors are already sorted by English Sub priority via reorderMirrors)
-    let nextMirror = currentDetailedVideo.mirrors.find(m => !window._failedMirrors.has(m.index) && !isPlaceholderMirror(m));
+    let nextMirror = currentDetailedVideo.mirrors.find(m => !window._failedMirrors.has(m.index) && !isPlaceholderMirror(m) && !isDeadMirrorHost(`${m.embedUrl || ""} ${m.embedHtml || ""}`));
     
     // If all untried mirrors are exhausted, reset failed tracking and cycle to next mirror
     if (!nextMirror) {
@@ -1665,7 +1736,7 @@ function normalizeMirrorUrl(url) {
 
 function getIframeReferrerPolicy(srcUrl) {
     if (!srcUrl) return '';
-    if (isDailymotionEmbedUrl(srcUrl)) return 'origin';
+    if (isDailymotionEmbedUrl(srcUrl) || /(?:youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(srcUrl)) return 'origin';
     if (/rumble\.com/i.test(srcUrl)) return 'no-referrer';
     return '';
 }
@@ -3987,13 +4058,13 @@ function reorderMirrors(mirrors) {
             } else if (fullText.includes('youtube') || fullText.includes('youtu.be')) {
                 score += 2800;
             } else if (fullText.includes('ok.ru') || fullText.includes('videoembed')) {
-                score += 2600;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('streamsb') || fullText.includes('sbbrisk') || fullText.includes('streamhub') || fullText.includes('filelions')) {
+                score += 2400;
+            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('filelions')) {
                 score += 2400;
             } else if (fullText.includes('rumble')) {
-                score += 2300;
+                score += 2700;
             } else if (fullText.includes('mega.nz') || fullText.includes('mega.co') || fullText.includes('mega.io')) {
-                score += 2200;
+                score += 2600;
             } else if (fullText.includes('archive.org')) {
                 score += 2100;
             } else {
@@ -4002,12 +4073,12 @@ function reorderMirrors(mirrors) {
         } else if (isAllSub) {
             if (fullText.includes('odysee')) {
                 score += 1800;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('streamsb') || fullText.includes('sbbrisk')) {
-                score += 1400;
+            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
+                score += 1350;
             } else if (fullText.includes('rumble')) {
-                score += 1300;
+                score += 1600;
             } else if (fullText.includes('mega')) {
-                score += 1200;
+                score += 1500;
             } else {
                 score += 1000;
             }
@@ -4027,6 +4098,14 @@ function reorderMirrors(mirrors) {
             score += 100;
         }
         
+        // Penalize dead/unplayable hosts so working mirrors always appear first
+        if (isDeadMirrorHost(fullText)) {
+            score -= 5000;
+        }
+        if (fullText.includes('terabox') || fullText.includes('playmogo')) {
+            score -= 1500;
+        }
+
         // Severely penalize placeholders
         if (isPlaceholderMirror(mirror)) {
             score -= 10000;

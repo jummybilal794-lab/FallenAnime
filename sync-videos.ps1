@@ -47,6 +47,48 @@ function Log-Message($msg, $level = "info") {
     Add-Content -Path $logPath -Value $line -Encoding utf8
 }
 
+function Test-ValidImageBytes([byte[]]$bytes) {
+    if (-not $bytes -or $bytes.Length -lt 100) { return $false }
+    $isJpg = ($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xD8 -and $bytes[2] -eq 0xFF)
+    $isPng = ($bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50 -and $bytes[2] -eq 0x4E -and $bytes[3] -eq 0x47)
+    $isGif = ($bytes[0] -eq 0x47 -and $bytes[1] -eq 0x49 -and $bytes[2] -eq 0x46)
+    $isWebp = ($bytes.Length -ge 12 -and $bytes[0] -eq 0x52 -and $bytes[1] -eq 0x49 -and $bytes[2] -eq 0x46 -and $bytes[3] -eq 0x46 -and $bytes[8] -eq 0x57 -and $bytes[9] -eq 0x45 -and $bytes[10] -eq 0x42 -and $bytes[11] -eq 0x50)
+    $isAvif = ($bytes.Length -ge 12 -and $bytes[4] -eq 0x66 -and $bytes[5] -eq 0x74 -and $bytes[6] -eq 0x79 -and $bytes[7] -eq 0x70)
+    return ($isJpg -or $isPng -or $isGif -or $isWebp -or $isAvif)
+}
+
+function Test-ValidImageFile([string]$filePath) {
+    if (-not (Test-Path $filePath -PathType Leaf)) { return $false }
+    try {
+        $bytes = [System.IO.File]::ReadAllBytes($filePath)
+        return (Test-ValidImageBytes $bytes)
+    } catch {
+        return $false
+    }
+}
+
+function Download-VerifiedThumbnail([string]$imgUrl, [string]$destPath, [string]$ua) {
+    try {
+        $resp = Invoke-WebRequest -Uri $imgUrl -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = $ua; 'Referer' = 'https://animexin.dev/' }
+        $ct = "$($resp.Headers['Content-Type'])"
+        if ($ct -and $ct -notmatch 'image/|octet-stream') { return $false }
+        $bytes = $null
+        if ($resp.RawContentStream -and $resp.RawContentStream.Length -gt 0) {
+            $resp.RawContentStream.Position = 0
+            $ms = New-Object System.IO.MemoryStream
+            $resp.RawContentStream.CopyTo($ms)
+            $bytes = $ms.ToArray()
+        } elseif ($resp.Content -is [byte[]]) {
+            $bytes = $resp.Content
+        }
+        if (Test-ValidImageBytes $bytes) {
+            [System.IO.File]::WriteAllBytes($destPath, $bytes)
+            return $true
+        }
+    } catch {}
+    return $false
+}
+
 function Get-Episode-Key($title) {
     # 1. Clean title of branding and html
     $t = $title -replace '<[^>]+>', ''
@@ -631,21 +673,24 @@ foreach ($item in $newItems) {
         }
         
         if ($thumbnail) {
-            $thumbFilename = $thumbnail.Split('/')[-1].Split('?')[0]
+            $thumbFilename = ($thumbnail.Split('/')[-1].Split('?')[0]) -replace '[^a-zA-Z0-9._-]', '_'
             if ($thumbFilename) {
                 $thumbnailsDir = Join-Path $PSScriptRoot "thumbnails"
                 if (-not (Test-Path $thumbnailsDir)) { New-Item -ItemType Directory -Path $thumbnailsDir -Force | Out-Null }
                 $targetFile = Join-Path $thumbnailsDir $thumbFilename
+                if ((Test-Path $targetFile) -and -not (Test-ValidImageFile $targetFile)) {
+                    Remove-Item $targetFile -Force -ErrorAction SilentlyContinue
+                }
                 if (-not (Test-Path $targetFile)) {
-                    try {
-                        Invoke-WebRequest -Uri $thumbnail -OutFile $targetFile -TimeoutSec 10 -UserAgent $userAgent
+                    $downloaded = Download-VerifiedThumbnail $thumbnail $targetFile $userAgent
+                    if (-not $downloaded) {
+                        $altUrl = $thumbnail -replace 'animexin\.vip', 'animexin.dev'
+                        if ($altUrl -ne $thumbnail) {
+                            $downloaded = Download-VerifiedThumbnail $altUrl $targetFile $userAgent
+                        }
+                    }
+                    if ($downloaded) {
                         $thumbnail = "thumbnails/$thumbFilename"
-                    } catch {
-                        $vipUrl = $thumbnail -replace 'animexin\.dev', 'animexin.vip'
-                        try {
-                            Invoke-WebRequest -Uri $vipUrl -OutFile $targetFile -TimeoutSec 10 -UserAgent $userAgent
-                            $thumbnail = "thumbnails/$thumbFilename"
-                        } catch {}
                     }
                 } else {
                     $thumbnail = "thumbnails/$thumbFilename"

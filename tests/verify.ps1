@@ -29,8 +29,9 @@ Assert-True ($appJs -match 'function prepareEmbedHtml') "app.js defines prepareE
 Assert-True ($appJs -match 'function getIframeReferrerPolicy') "app.js defines getIframeReferrerPolicy"
 Assert-True ($appJs -match 'geo\.dailymotion\.com/player/\$\{playerId\}\.html\?video=') "app.js normalizes Dailymotion URLs to geo.dailymotion.com/player/{id}.html"
 Assert-True ($appJs -match 'RETIRED_DAILYMOTION_PLAYER_IDS') "app.js replaces retired Dailymotion player IDs (e.g. xaahe)"
-Assert-True ($appJs -match "return 'origin'") "app.js sets referrerpolicy='origin' for Dailymotion iframes"
+Assert-True ($appJs -match "return 'origin'") "app.js sets referrerpolicy='origin' for Dailymotion/YouTube iframes"
 Assert-True ($appJs -match "return 'no-referrer'") "app.js sets referrerpolicy='no-referrer' for Rumble iframes"
+Assert-True ($appJs -match 'function isDeadMirrorHost') "app.js filters dead mirror hosts (fembed, sbbrisk)"
 
 Write-Host "`n=== 3. Checking PowerShell Script Syntax (AST Parse) ==="
 foreach ($scriptName in @('sync-videos.ps1', 'sync-and-push.ps1', 'generate-sitemap.ps1')) {
@@ -51,10 +52,43 @@ $syncAndPush = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'sync-and-push
 Assert-True ($syncAndPush -match 'git rebase --abort') "sync-and-push.ps1 cleans up interrupted rebases automatically"
 Assert-True ($syncAndPush -match 'git reset --hard origin/main') "sync-and-push.ps1 recovers automatically if local branch diverges"
 
-Write-Host "`n=== 5. Checking catalog.json Validity ==="
+Write-Host "`n=== 5. Checking catalog.json, Thumbnails & Episode JSON Integrity ==="
 $catalogPath = Join-Path $repoRoot 'catalog.json'
 $catalog = Get-Content -Raw -Path $catalogPath -Encoding utf8 | ConvertFrom-Json
 Assert-True ($catalog.Count -gt 11000) "catalog.json parses cleanly with $($catalog.Count) items"
+
+$thumbsDir = Join-Path $repoRoot 'thumbnails'
+$corruptThumbs = 0
+foreach ($f in (Get-ChildItem -Path $thumbsDir -File)) {
+    $hdr = [System.IO.File]::ReadAllBytes($f.FullName)
+    $ok = ($hdr.Length -ge 12) -and (
+        ($hdr[0] -eq 0xFF -and $hdr[1] -eq 0xD8 -and $hdr[2] -eq 0xFF) -or
+        ($hdr[0] -eq 0x89 -and $hdr[1] -eq 0x50 -and $hdr[2] -eq 0x4E -and $hdr[3] -eq 0x47) -or
+        ($hdr[0] -eq 0x47 -and $hdr[1] -eq 0x49 -and $hdr[2] -eq 0x46) -or
+        ($hdr[0] -eq 0x52 -and $hdr[1] -eq 0x49 -and $hdr[2] -eq 0x46 -and $hdr[3] -eq 0x46 -and $hdr[8] -eq 0x57 -and $hdr[9] -eq 0x45 -and $hdr[10] -eq 0x42 -and $hdr[11] -eq 0x50) -or
+        ($hdr[4] -eq 0x66 -and $hdr[5] -eq 0x74 -and $hdr[6] -eq 0x79 -and $hdr[7] -eq 0x70)
+    )
+    if (-not $ok) { $corruptThumbs++ }
+}
+Assert-True ($corruptThumbs -eq 0) "All thumbnails/ files have valid binary image headers (corrupt=$corruptThumbs)"
+
+$missingThumbRefs = 0
+$missingEpJsons = 0
+foreach ($item in $catalog) {
+    if (-not $item.thumbnail -or -not $item.thumbnail.StartsWith('thumbnails/')) {
+        $missingThumbRefs++
+    } elseif (-not (Test-Path (Join-Path $repoRoot $item.thumbnail))) {
+        $missingThumbRefs++
+    }
+    if ($item.link) {
+        $slug = $item.link.Replace('https://animexin.dev/', '').Replace('https://luciferdonghua.in/', '').TrimEnd('/')
+        if (-not (Test-Path (Join-Path $repoRoot "episodes/$slug.json"))) {
+            $missingEpJsons++
+        }
+    }
+}
+Assert-True ($missingThumbRefs -eq 0) "Every catalog.json entry resolves to an existing local thumbnail (missing=$missingThumbRefs)"
+Assert-True ($missingEpJsons -eq 0) "Every catalog.json entry has a matching episodes/*.json file (missing=$missingEpJsons)"
 
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="
 if ($appJs -match "DAILYMOTION_PLAYER_ID\s*=\s*'([^']+)'") {
