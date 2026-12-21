@@ -1,38 +1,43 @@
-﻿[19:22:07] ==========================================
-[19:22:07] Starting Video Sync: 12/20/2026 19:22:07
-[19:22:07] Mode: Incremental Sync (RSS)
-[19:22:07] ==========================================
-[19:22:07] Loaded 11891 existing videos from local database.
-[19:22:16] [Animexin] Scanning recent release pages 1 to 10...
-[19:22:16] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[19:22:17] [Animexin] Found 23 episode links on page 1.
-[19:22:17] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[19:22:18] [Animexin] Found 25 episode links on page 2.
-[19:22:18] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[19:22:19] [Animexin] Found 21 episode links on page 3.
-[19:22:19] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[19:22:21] [Animexin] Found 15 episode links on page 4.
-[19:22:21] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[19:22:23] [Animexin] Found 10 episode links on page 5.
-[19:22:23] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[19:22:26] [Animexin] Found 15 episode links on page 6.
-[19:22:26] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[19:22:28] [Animexin] Found 18 episode links on page 7.
-[19:22:28] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[19:22:29] [Animexin] Found 17 episode links on page 8.
-[19:22:29] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[19:22:31] [Animexin] Found 10 episode links on page 9.
-[19:22:31] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[19:22:32] [Animexin] Found 12 episode links on page 10.
-[19:22:32] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[19:22:55] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-667-indonesia-english-sub/
-[19:22:58] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
-[19:22:58] Found 1 new episodes to scrape.
-[19:22:59] [1/1] Scraping: Renegade Immortal Episode 172 Indonesia, English Sub
-[19:22:59] URL: https://animexin.dev/renegade-immortal-episode-172-indonesia-english-sub/
-[19:22:59] Success: Scraped 15 mirrors and 4 download links.
-[19:23:04] Checkpoint: Saved 1 new items to videos.json (Total database: 11892 items).
-[19:23:04] Checkpoint: Generated and saved catalog.json (Size: 3926 KB).
-[19:23:04] ==========================================
-[19:23:04] Sync Completed: 12/20/2026 19:23:04
-[19:23:04] ==========================================
+[05:52:08] ==========================================
+[05:52:08] Starting Video Sync: 12/21/2026 05:52:08
+[05:52:08] Mode: Incremental Sync (RSS)
+[05:52:08] ==========================================
+[05:52:09] Loaded 11892 existing videos from local database.
+[05:52:09] [Animexin] Scanning recent release pages 1 to 10...
+[05:52:09] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[05:52:10] [Animexin] Found 33 episode links on page 1.
+[05:52:10] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[05:52:10] [Animexin] Found 16 episode links on page 2.
+[05:52:10] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[05:52:11] [Animexin] Found 21 episode links on page 3.
+[05:52:11] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[05:52:11] [Animexin] Found 17 episode links on page 4.
+[05:52:11] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[05:52:11] [Animexin] Found 9 episode links on page 5.
+[05:52:11] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[05:52:11] [Animexin] Found 16 episode links on page 6.
+[05:52:11] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[05:52:11] [Animexin] Found 16 episode links on page 7.
+[05:52:11] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[05:52:11] [Animexin] Found 14 episode links on page 8.
+[05:52:11] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[05:52:11] [Animexin] Found 12 episode links on page 9.
+[05:52:11] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[05:52:12] [Animexin] Found 11 episode links on page 10.
+[05:52:12] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[05:52:14] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-668-indonesia-english-sub/
+[05:52:16] Found 3 new episodes to scrape.
+[05:52:16] [1/3] Scraping: Gu An Episode 23 Indonesia, English Sub
+[05:52:16] URL: https://animexin.dev/gu-an-episode-23-indonesia-english-sub/
+[05:52:16] Success: Scraped 15 mirrors and 4 download links.
+[05:52:17] [2/3] Scraping: Jade Dynasty Season 4 Final Season Episode 23 Indonesia, English Sub
+[05:52:17] URL: https://animexin.dev/jade-dynasty-season-4-final-season-episode-23-indonesia-english-sub/
+[05:52:17] Success: Scraped 15 mirrors and 4 download links.
+[05:52:17] [3/3] Scraping: Supreme God Emperor Episode 668 Indonesia, English Sub
+[05:52:17] URL: https://animexin.dev/supreme-god-emperor-episode-668-indonesia-english-sub/
+[05:52:17] Success: Scraped 15 mirrors and 4 download links.
+[05:52:18] Checkpoint: Saved 3 new items to videos.json (Total database: 11895 items).
+[05:52:18] Checkpoint: Generated and saved catalog.json (Size: 3926 KB).
+[05:52:18] ==========================================
+[05:52:18] Sync Completed: 12/21/2026 05:52:18
+[05:52:18] ==========================================
