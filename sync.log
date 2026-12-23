@@ -1,47 +1,40 @@
-[07:21:16] ==========================================
-[07:21:16] Starting Video Sync: 12/23/2026 07:21:16
-[07:21:16] Mode: Incremental Sync (RSS)
-[07:21:16] ==========================================
-[07:21:16] Loaded 11908 existing videos from local database.
-[07:21:18] [Animexin] Scanning recent release pages 1 to 10...
-[07:21:18] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[07:21:19] [Animexin] Found 30 episode links on page 1.
-[07:21:19] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[07:21:19] [Animexin] Found 20 episode links on page 2.
-[07:21:19] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[07:21:20] [Animexin] Found 23 episode links on page 3.
-[07:21:20] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[07:21:20] [Animexin] Found 12 episode links on page 4.
-[07:21:20] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[07:21:20] [Animexin] Found 15 episode links on page 5.
-[07:21:20] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[07:21:21] [Animexin] Found 16 episode links on page 6.
-[07:21:21] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[07:21:22] [Animexin] Found 19 episode links on page 7.
-[07:21:22] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[07:21:23] [Animexin] Found 11 episode links on page 8.
-[07:21:23] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[07:21:24] [Animexin] Found 12 episode links on page 9.
-[07:21:24] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[07:21:25] [Animexin] Found 11 episode links on page 10.
-[07:21:25] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[07:21:28] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-47-255-indonesia-english-sub/
-[07:21:28] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-190-indonesia-english-sub/
-[07:21:32] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-668-indonesia-english-sub/
-[07:21:34] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-23-indonesia-english-sub/
-[07:21:34] Found 4 new episodes to scrape.
-[07:21:34] [1/4] Scraping: Jade Dynasty Season 4 Final Season Episode 26 END Indonesia, English Sub
-[07:21:34] URL: https://animexin.dev/jade-dynasty-season-4-final-season-episode-26-end-indonesia-english-sub/
-[07:21:34] Success: Scraped 15 mirrors and 4 download links.
-[07:21:35] [2/4] Scraping: The Guardian of Daxia Episode 27 Indonesia, English Sub
-[07:21:35] URL: https://animexin.dev/the-guardian-of-daxia-episode-27-indonesia-english-sub/
-[07:21:35] Success: Scraped 13 mirrors and 4 download links.
-[07:21:35] [3/4] Scraping: Yi Nian Yong Heng [A Will Eternal] Episode 190 Indonesia, English Sub
-[07:21:35] URL: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-190-indonesia-english-sub/
-[07:21:35] Success: Scraped 13 mirrors and 4 download links.
-[07:21:36] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[07:21:36] Checkpoint: Saved 3 new items to videos.json (Total database: 11911 items).
-[07:21:37] Checkpoint: Generated and saved catalog.json (Size: 3932 KB).
-[07:21:37] ==========================================
-[07:21:37] Sync Completed: 12/23/2026 07:21:37
-[07:21:37] ==========================================
+[15:51:16] ==========================================
+[15:51:16] Starting Video Sync: 12/23/2026 15:51:16
+[15:51:16] Mode: Incremental Sync (RSS)
+[15:51:16] ==========================================
+[15:51:17] Loaded 11911 existing videos from local database.
+[15:51:17] [Animexin] Scanning recent release pages 1 to 10...
+[15:51:17] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[15:51:18] [Animexin] Found 31 episode links on page 1.
+[15:51:18] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[15:51:19] [Animexin] Found 18 episode links on page 2.
+[15:51:19] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[15:51:20] [Animexin] Found 19 episode links on page 3.
+[15:51:20] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[15:51:20] [Animexin] Found 12 episode links on page 4.
+[15:51:20] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[15:51:21] [Animexin] Found 15 episode links on page 5.
+[15:51:21] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[15:51:21] [Animexin] Found 15 episode links on page 6.
+[15:51:21] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[15:51:21] [Animexin] Found 16 episode links on page 7.
+[15:51:21] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[15:51:21] [Animexin] Found 12 episode links on page 8.
+[15:51:21] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[15:51:21] [Animexin] Found 10 episode links on page 9.
+[15:51:21] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[15:51:22] [Animexin] Found 14 episode links on page 10.
+[15:51:22] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[15:51:25] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-190-indonesia-english-sub/
+[15:51:26] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-47-255-indonesia-english-sub/
+[15:51:27] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-668-indonesia-english-sub/
+[15:51:28] Found 2 new episodes to scrape.
+[15:51:28] [1/2] Scraping: Warriors Brisk in Snow Episode 5 Indonesia, English Sub
+[15:51:28] URL: https://animexin.dev/warriors-brisk-in-snow-episode-5-indonesia-english-sub/
+[15:51:28] Success: Scraped 13 mirrors and 4 download links.
+[15:51:28] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[15:51:29] Checkpoint: Saved 1 new items to videos.json (Total database: 11912 items).
+[15:51:29] Checkpoint: Generated and saved catalog.json (Size: 3932 KB).
+[15:51:29] ==========================================
+[15:51:29] Sync Completed: 12/23/2026 15:51:29
+[15:51:29] ==========================================
