@@ -1,81 +1,44 @@
-[10:38:27] ==========================================
-[10:38:27] Starting Video Sync: 12/24/2026 10:38:27
-[10:38:27] Mode: Incremental Sync (RSS)
-[10:38:27] ==========================================
-[10:38:28] Loaded 11913 existing videos from local database.
-[10:38:30] [Animexin] Scanning recent release pages 1 to 10...
-[10:38:30] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[10:38:32] [Animexin] Found 29 episode links on page 1.
-[10:38:32] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[10:38:32] [Animexin] Found 18 episode links on page 2.
-[10:38:32] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[10:38:32] [Animexin] Found 17 episode links on page 3.
-[10:38:32] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[10:38:33] [Animexin] Found 17 episode links on page 4.
-[10:38:33] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[10:38:34] [Animexin] Found 11 episode links on page 5.
-[10:38:34] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[10:38:35] [Animexin] Found 19 episode links on page 6.
-[10:38:35] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[10:38:36] [Animexin] Found 18 episode links on page 7.
-[10:38:36] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[10:38:37] [Animexin] Found 13 episode links on page 8.
-[10:38:37] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[10:38:38] [Animexin] Found 12 episode links on page 9.
-[10:38:38] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[10:38:39] [Animexin] Found 12 episode links on page 10.
-[10:38:39] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[10:38:42] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-24-indonesia-english-sub/
-[10:38:43] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-190-indonesia-english-sub/
-[10:38:46] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-47-255-indonesia-english-sub/
-[10:38:47] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-668-indonesia-english-sub/
-[10:38:48] [Animexin] Discovered 11 missing episode(s) from series list of: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-12-indonesia-english-sub/
-[10:38:48] Found 15 new episodes to scrape.
-[10:38:49] [1/15] Scraping: The Guardian of Daxia Episode 28 Indonesia, English Sub
-[10:38:49] URL: https://animexin.dev/the-guardian-of-daxia-episode-28-indonesia-english-sub/
-[10:38:49] Success: Scraped 15 mirrors and 4 download links.
-[10:38:49] [2/15] Scraping: Oriental Martial Academy Episode 24 Indonesia, English Sub
-[10:38:49] URL: https://animexin.dev/oriental-martial-academy-episode-24-indonesia-english-sub/
-[10:38:49] Success: Scraped 15 mirrors and 4 download links.
-[10:38:50] [3/15] Scraping: Spiritual Realm Walker Episode 18 Indonesia, English Sub
-[10:38:50] URL: https://animexin.dev/spiritual-realm-walker-episode-18-indonesia-english-sub/
-[10:38:50] Success: Scraped 14 mirrors and 4 download links.
-[10:38:50] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[10:38:51] [5/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 11 Indonesia, English Sub
-[10:38:51] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-11-indonesia-english-sub/
-[10:38:51] Success: Scraped 11 mirrors and 6 download links.
-[10:38:51] [6/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 10 Indonesia, English Sub
-[10:38:51] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-10-indonesia-english-sub/
-[10:38:51] Success: Scraped 11 mirrors and 6 download links.
-[10:38:52] [7/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 9 Indonesia, English Sub
-[10:38:52] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-9-indonesia-english-sub/
-[10:38:52] Success: Scraped 11 mirrors and 6 download links.
-[10:38:52] [8/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 8 Indonesia, English Sub
-[10:38:52] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-8-indonesia-english-sub/
-[10:38:52] Success: Scraped 10 mirrors and 6 download links.
-[10:38:53] [9/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 7 Indonesia, English Sub
-[10:38:53] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-7-indonesia-english-sub/
-[10:38:53] Success: Scraped 11 mirrors and 6 download links.
-[10:38:53] [10/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 6 Indonesia, English Sub
-[10:38:53] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-6-indonesia-english-sub/
-[10:38:53] Success: Scraped 11 mirrors and 6 download links.
-[10:38:53] [11/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 5 Indonesia, English Sub
-[10:38:53] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-5-indonesia-english-sub/
-[10:38:53] Success: Scraped 11 mirrors and 6 download links.
-[10:38:54] [12/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 4 Indonesia, English Sub
-[10:38:54] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-4-indonesia-english-sub/
-[10:38:54] Success: Scraped 11 mirrors and 6 download links.
-[10:38:54] [13/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 3 Indonesia, English Sub
-[10:38:54] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-3-indonesia-english-sub/
-[10:38:54] Success: Scraped 11 mirrors and 6 download links.
-[10:38:55] [14/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 2 Indonesia, English Sub
-[10:38:55] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-2-indonesia-english-sub/
-[10:38:55] Success: Scraped 11 mirrors and 6 download links.
-[10:38:55] [15/15] Scraping: The Daily Life of the Immortal King Season 4 Episode 1 Indonesia, English Sub
-[10:38:55] URL: https://animexin.dev/the-daily-life-of-the-immortal-king-season-4-episode-1-indonesia-english-sub/
-[10:38:55] Success: Scraped 11 mirrors and 6 download links.
-[10:38:56] Checkpoint: Saved 14 new items to videos.json (Total database: 11927 items).
-[10:38:57] Checkpoint: Generated and saved catalog.json (Size: 3937 KB).
-[10:38:57] ==========================================
-[10:38:57] Sync Completed: 12/24/2026 10:38:57
-[10:38:57] ==========================================
+[03:12:10] ==========================================
+[03:12:10] Starting Video Sync: 12/25/2026 03:12:10
+[03:12:10] Mode: Incremental Sync (RSS)
+[03:12:10] ==========================================
+[03:12:10] Loaded 11927 existing videos from local database.
+[03:12:11] [Animexin] Scanning recent release pages 1 to 10...
+[03:12:11] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[03:12:12] [Animexin] Found 27 episode links on page 1.
+[03:12:12] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[03:12:12] [Animexin] Found 20 episode links on page 2.
+[03:12:12] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[03:12:15] [Animexin] Found 18 episode links on page 3.
+[03:12:15] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[03:12:16] [Animexin] Found 13 episode links on page 4.
+[03:12:16] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[03:12:17] [Animexin] Found 16 episode links on page 5.
+[03:12:17] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[03:12:18] [Animexin] Found 14 episode links on page 6.
+[03:12:18] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[03:12:19] [Animexin] Found 19 episode links on page 7.
+[03:12:19] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[03:12:19] [Animexin] Found 15 episode links on page 8.
+[03:12:19] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[03:12:20] [Animexin] Found 11 episode links on page 9.
+[03:12:20] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[03:12:21] [Animexin] Found 11 episode links on page 10.
+[03:12:21] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[03:12:23] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-669-indonesia-english-sub/
+[03:12:23] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-24-indonesia-english-sub/
+[03:12:24] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-190-indonesia-english-sub/
+[03:12:26] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-47-255-indonesia-english-sub/
+[03:12:27] Found 3 new episodes to scrape.
+[03:12:27] [1/3] Scraping: The Great Ruler 3D Episode 105 Indonesia, English Sub
+[03:12:27] URL: https://animexin.dev/the-great-ruler-3d-episode-105-indonesia-english-sub/
+[03:12:27] Success: Scraped 15 mirrors and 4 download links.
+[03:12:28] [2/3] Scraping: Supreme God Emperor Episode 669 Indonesia, English Sub
+[03:12:28] URL: https://animexin.dev/supreme-god-emperor-episode-669-indonesia-english-sub/
+[03:12:28] Success: Scraped 15 mirrors and 4 download links.
+[03:12:28] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[03:12:29] Checkpoint: Saved 2 new items to videos.json (Total database: 11929 items).
+[03:12:29] Checkpoint: Generated and saved catalog.json (Size: 3938 KB).
+[03:12:29] ==========================================
+[03:12:29] Sync Completed: 12/25/2026 03:12:29
+[03:12:29] ==========================================
