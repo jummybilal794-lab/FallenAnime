@@ -1,193 +1,44 @@
-﻿[18:22:05] ==========================================
-[18:22:05] Starting Video Sync: 12/28/2026 18:22:05
-[18:22:05] Mode: Incremental Sync (RSS)
-[18:22:05] ==========================================
-[18:22:06] Loaded 11951 existing videos from local database.
-[18:22:17] [Animexin] Scanning recent release pages 1 to 10...
-[18:22:17] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[18:22:19] [Animexin] Found 28 episode links on page 1.
-[18:22:19] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[18:22:21] [Animexin] Found 20 episode links on page 2.
-[18:22:21] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[18:22:24] [Animexin] Found 18 episode links on page 3.
-[18:22:24] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[18:22:25] [Animexin] Found 18 episode links on page 4.
-[18:22:25] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[18:22:28] [Animexin] Found 16 episode links on page 5.
-[18:22:28] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[18:22:29] [Animexin] Found 13 episode links on page 6.
-[18:22:29] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[18:22:32] [Animexin] Found 20 episode links on page 7.
-[18:22:32] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[18:22:34] [Animexin] Found 10 episode links on page 8.
-[18:22:34] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[18:22:39] [Animexin] Found 10 episode links on page 9.
-[18:22:39] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[18:22:40] [Animexin] Found 15 episode links on page 10.
-[18:22:40] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[18:22:51] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-48-256-indonesia-english-sub/
-[18:23:15] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-670-indonesia-english-sub/
-[18:24:51] [Animexin] Discovered 51 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-3-episode-52-130-indonesia-english-sub/
-[18:24:51] Found 51 new episodes to scrape.
-[18:24:57] [1/51] Scraping: Swallowed Star Season 3 Episode 51 [129] Indonesia, English Sub
-[18:24:57] URL: https://animexin.dev/swallowed-star-season-3-episode-51-129-indonesia-english-sub/
-[18:24:57] Success: Scraped 11 mirrors and 6 download links.
-[18:25:01] [2/51] Scraping: Swallowed Star Season 3 Episode 50 [128] Indonesia, English Sub
-[18:25:01] URL: https://animexin.dev/swallowed-star-season-3-episode-50-128-indonesia-english-sub/
-[18:25:01] Success: Scraped 11 mirrors and 6 download links.
-[18:25:06] [3/51] Scraping: Swallowed Star Season 3 Episode 49 [127] Indonesia, English Sub
-[18:25:06] URL: https://animexin.dev/swallowed-star-season-3-episode-49-127-indonesia-english-sub/
-[18:25:06] Success: Scraped 11 mirrors and 6 download links.
-[18:25:10] [4/51] Scraping: Swallowed Star Season 3 Episode 48 [126] Indonesia, English Sub
-[18:25:10] URL: https://animexin.dev/swallowed-star-season-3-episode-48-126-indonesia-english-sub/
-[18:25:10] Success: Scraped 11 mirrors and 6 download links.
-[18:25:14] [5/51] Scraping: Swallowed Star Season 3 Episode 47 [125] Indonesia, English Sub
-[18:25:14] URL: https://animexin.dev/swallowed-star-season-3-episode-47-125-indonesia-english-sub/
-[18:25:14] Success: Scraped 11 mirrors and 6 download links.
-[18:25:17] [6/51] Scraping: Swallowed Star Season 3 Episode 46 [124] Indonesia, English Sub
-[18:25:17] URL: https://animexin.dev/swallowed-star-season-3-episode-46-124-indonesia-english-sub/
-[18:25:17] Success: Scraped 11 mirrors and 6 download links.
-[18:25:26] [7/51] Scraping: Swallowed Star Season 3 Episode 45 [123] Indonesia, English Sub
-[18:25:26] URL: https://animexin.dev/swallowed-star-season-3-episode-45-123-indonesia-english-sub/
-[18:25:26] Success: Scraped 11 mirrors and 6 download links.
-[18:25:29] [8/51] Scraping: Swallowed Star Season 3 Episode 44 [122] Indonesia, English Sub
-[18:25:29] URL: https://animexin.dev/swallowed-star-season-3-episode-44-122-indonesia-english-sub/
-[18:25:29] Success: Scraped 11 mirrors and 6 download links.
-[18:25:32] [9/51] Scraping: Swallowed Star Season 3 Episode 43 [121] Indonesia, English Sub
-[18:25:32] URL: https://animexin.dev/swallowed-star-season-3-episode-43-121-indonesia-english-sub/
-[18:25:32] Success: Scraped 11 mirrors and 6 download links.
-[18:25:35] [10/51] Scraping: Swallowed Star Season 3 Episode 42 [120] Indonesia, English Sub
-[18:25:35] URL: https://animexin.dev/swallowed-star-season-3-episode-42-120-indonesia-english-sub/
-[18:25:35] Success: Scraped 11 mirrors and 6 download links.
-[18:25:38] [11/51] Scraping: Swallowed Star Season 3 Episode 41 [119] Indonesia, English Sub
-[18:25:38] URL: https://animexin.dev/swallowed-star-season-3-episode-41-119-indonesia-english-sub/
-[18:25:38] Success: Scraped 11 mirrors and 6 download links.
-[18:25:42] [12/51] Scraping: Swallowed Star Season 3 Episode 40 [118] Indonesia, English Sub
-[18:25:42] URL: https://animexin.dev/swallowed-star-season-3-episode-40-118-indonesia-english-sub/
-[18:25:42] Success: Scraped 11 mirrors and 6 download links.
-[18:25:45] [13/51] Scraping: Swallowed Star Season 3 Episode 39 [117] Indonesia, English Sub
-[18:25:45] URL: https://animexin.dev/swallowed-star-season-3-episode-39-117-indonesia-english-sub/
-[18:25:47] Success: Scraped 11 mirrors and 6 download links.
-[18:25:49] [14/51] Scraping: Swallowed Star Season 3 Episode 38 [116] Indonesia, English Sub
-[18:25:49] URL: https://animexin.dev/swallowed-star-season-3-episode-38-116-indonesia-english-sub/
-[18:25:49] Success: Scraped 11 mirrors and 6 download links.
-[18:25:52] [15/51] Scraping: Swallowed Star Season 3 Episode 37 [115] Indonesia, English Sub
-[18:25:52] URL: https://animexin.dev/swallowed-star-season-3-episode-37-115-indonesia-english-sub/
-[18:25:52] Success: Scraped 11 mirrors and 6 download links.
-[18:25:54] [16/51] Scraping: Swallowed Star Season 3 Episode 36 [114] Indonesia, English Sub
-[18:25:54] URL: https://animexin.dev/swallowed-star-season-3-episode-36-114-indonesia-english-sub/
-[18:25:54] Success: Scraped 11 mirrors and 6 download links.
-[18:25:56] [17/51] Scraping: Swallowed Star Season 3 Episode 35 [113] Indonesia, English Sub
-[18:25:56] URL: https://animexin.dev/swallowed-star-season-3-episode-35-113-indonesia-english-sub/
-[18:25:56] Success: Scraped 11 mirrors and 6 download links.
-[18:25:59] [18/51] Scraping: Swallowed Star Season 3 Episode 34 [112] Indonesia, English Sub
-[18:25:59] URL: https://animexin.dev/swallowed-star-season-3-episode-34-112-indonesia-english-sub/
-[18:25:59] Success: Scraped 11 mirrors and 6 download links.
-[18:26:02] [19/51] Scraping: Swallowed Star Season 3 Episode 33 [111] Indonesia, English Sub
-[18:26:02] URL: https://animexin.dev/swallowed-star-season-3-episode-33-111-indonesia-english-sub/
-[18:26:02] Success: Scraped 11 mirrors and 6 download links.
-[18:26:07] [20/51] Scraping: Swallowed Star Season 3 Episode 32 [110] Indonesia, English Sub
-[18:26:07] URL: https://animexin.dev/swallowed-star-season-3-episode-32-110-indonesia-english-sub/
-[18:26:07] Success: Scraped 11 mirrors and 6 download links.
-[18:26:13] Checkpoint: Saved 20 new items to videos.json (Total database: 11971 items).
-[18:26:14] Checkpoint: Generated and saved catalog.json (Size: 3953 KB).
-[18:26:17] [21/51] Scraping: Swallowed Star Season 3 Episode 31 [109] Indonesia, English Sub
-[18:26:17] URL: https://animexin.dev/swallowed-star-season-3-episode-31-109-indonesia-english-sub/
-[18:26:17] Success: Scraped 11 mirrors and 6 download links.
-[18:26:20] [22/51] Scraping: Swallowed Star Season 3 Episode 30 [108] Indonesia, English Sub
-[18:26:20] URL: https://animexin.dev/swallowed-star-season-3-episode-30-108-indonesia-english-sub/
-[18:26:20] Success: Scraped 11 mirrors and 6 download links.
-[18:26:23] [23/51] Scraping: Swallowed Star Season 3 Episode 29 [107] Indonesia, English Sub
-[18:26:23] URL: https://animexin.dev/swallowed-star-season-3-episode-29-107-indonesia-english-sub/
-[18:26:23] Success: Scraped 11 mirrors and 6 download links.
-[18:26:26] [24/51] Scraping: Swallowed Star Season 3 Episode 28 [106] Indonesia, English Sub
-[18:26:26] URL: https://animexin.dev/swallowed-star-season-3-episode-28-106-indonesia-english-sub/
-[18:26:26] Success: Scraped 11 mirrors and 6 download links.
-[18:26:28] [25/51] Scraping: Swallowed Star Season 3 Episode 27 [105] Indonesia, English Sub
-[18:26:28] URL: https://animexin.dev/swallowed-star-season-3-episode-27-105-indonesia-english-sub/
-[18:26:28] Success: Scraped 11 mirrors and 6 download links.
-[18:26:32] [26/51] Scraping: Swallowed Star Season 3 Episode 26 [104] Indonesia, English Sub
-[18:26:32] URL: https://animexin.dev/swallowed-star-season-3-episode-26-104-indonesia-english-sub/
-[18:26:32] Success: Scraped 11 mirrors and 6 download links.
-[18:26:34] [27/51] Scraping: Swallowed Star Season 3 Episode 25 [103] Indonesia, English Sub
-[18:26:34] URL: https://animexin.dev/swallowed-star-season-3-episode-25-103-indonesia-english-sub/
-[18:26:34] Success: Scraped 11 mirrors and 6 download links.
-[18:26:36] [28/51] Scraping: Swallowed Star Season 3 Episode 24 [102] Indonesia, English Sub
-[18:26:36] URL: https://animexin.dev/swallowed-star-season-3-episode-24-102-indonesia-english-sub/
-[18:26:36] Success: Scraped 11 mirrors and 6 download links.
-[18:26:39] [29/51] Scraping: Swallowed Star Season 3 Episode 23 [101] Indonesia, English Sub
-[18:26:39] URL: https://animexin.dev/swallowed-star-season-3-episode-23-101-indonesia-english-sub/
-[18:26:39] Success: Scraped 11 mirrors and 6 download links.
-[18:26:41] [30/51] Scraping: Swallowed Star Season 3 Episode 22 [100] Indonesia, English Sub
-[18:26:41] URL: https://animexin.dev/swallowed-star-season-3-episode-22-100-indonesia-english-sub/
-[18:26:41] Success: Scraped 11 mirrors and 6 download links.
-[18:26:43] [31/51] Scraping: Swallowed Star Season 3 Episode 21 [99] Indonesia, English Sub
-[18:26:43] URL: https://animexin.dev/swallowed-star-season-3-episode-21-99-indonesia-english-sub/
-[18:26:43] Success: Scraped 11 mirrors and 6 download links.
-[18:26:46] [32/51] Scraping: Swallowed Star Season 3 Episode 20 [98] Indonesia, English Sub
-[18:26:46] URL: https://animexin.dev/swallowed-star-season-3-episode-20-98-indonesia-english-sub/
-[18:26:46] Success: Scraped 11 mirrors and 6 download links.
-[18:26:48] [33/51] Scraping: Swallowed Star Season 3 Episode 19 [97] Indonesia, English Sub
-[18:26:48] URL: https://animexin.dev/swallowed-star-season-3-episode-19-97-indonesia-english-sub/
-[18:26:48] Success: Scraped 11 mirrors and 6 download links.
-[18:26:50] [34/51] Scraping: Swallowed Star Season 3 Episode 18 [96] Indonesia, English Sub
-[18:26:50] URL: https://animexin.dev/swallowed-star-season-3-episode-18-96-indonesia-english-sub/
-[18:26:50] Success: Scraped 9 mirrors and 6 download links.
-[18:26:52] [35/51] Scraping: Swallowed Star Season 3 Episode 17 [95] Indonesia, English Sub
-[18:26:52] URL: https://animexin.dev/swallowed-star-season-3-episode-17-95-indonesia-english-sub/
-[18:26:52] Success: Scraped 9 mirrors and 6 download links.
-[18:27:26] [36/51] Scraping: Swallowed Star Season 3 Episode 16 [94] Indonesia, English Sub
-[18:27:26] URL: https://animexin.dev/swallowed-star-season-3-episode-16-94-indonesia-english-sub/
-[18:27:26] Success: Scraped 9 mirrors and 6 download links.
-[18:27:29] [37/51] Scraping: Swallowed Star Season 3 Episode 15 [93] Indonesia, English Sub
-[18:27:29] URL: https://animexin.dev/swallowed-star-season-3-episode-15-93-indonesia-english-sub/
-[18:27:29] Success: Scraped 9 mirrors and 6 download links.
-[18:27:31] [38/51] Scraping: Swallowed Star Season 3 Episode 14 [92] Indonesia, English Sub
-[18:27:31] URL: https://animexin.dev/swallowed-star-season-3-episode-14-92-indonesia-english-sub/
-[18:27:31] Success: Scraped 9 mirrors and 6 download links.
-[18:27:33] [39/51] Scraping: Swallowed Star Season 3 Episode 13 [91] Indonesia, English Sub
-[18:27:33] URL: https://animexin.dev/swallowed-star-season-3-episode-13-91-indonesia-english-sub/
-[18:27:33] Success: Scraped 9 mirrors and 6 download links.
-[18:27:35] [40/51] Scraping: Swallowed Star Season 3 Episode 12 [90] Indonesia, English Sub
-[18:27:35] URL: https://animexin.dev/swallowed-star-season-3-episode-12-90-indonesia-english-sub/
-[18:27:35] Success: Scraped 9 mirrors and 6 download links.
-[18:27:41] Checkpoint: Saved 20 new items to videos.json (Total database: 11991 items).
-[18:27:42] Checkpoint: Generated and saved catalog.json (Size: 3960 KB).
-[18:27:44] [41/51] Scraping: Swallowed Star Season 3 Episode 11 [89] Indonesia, English Sub
-[18:27:44] URL: https://animexin.dev/swallowed-star-season-3-episode-11-89-indonesia-english-sub/
-[18:27:44] Success: Scraped 9 mirrors and 6 download links.
-[18:27:46] [42/51] Scraping: Swallowed Star Season 3 Episode 10 [88] Indonesia, English Sub
-[18:27:46] URL: https://animexin.dev/swallowed-star-season-3-episode-10-88-indonesia-english-sub/
-[18:27:46] Success: Scraped 13 mirrors and 6 download links.
-[18:27:50] [43/51] Scraping: Swallowed Star Season 3 Episode 9 [87] Indonesia, English Sub
-[18:27:50] URL: https://animexin.dev/swallowed-star-season-3-episode-9-87-indonesia-english-sub/
-[18:27:50] Success: Scraped 13 mirrors and 6 download links.
-[18:27:53] [44/51] Scraping: Swallowed Star Season 3 Episode 8 [86] Indonesia, English Sub
-[18:27:53] URL: https://animexin.dev/swallowed-star-season-3-episode-8-86-indonesia-english-sub/
-[18:27:53] Success: Scraped 13 mirrors and 6 download links.
-[18:27:55] [45/51] Scraping: Swallowed Star Season 3 Episode 7 [85] Subtitle Indonesia, English
-[18:27:55] URL: https://animexin.dev/swallowed-star-season-3-episode-7-85-subtitle-indonesia-english/
-[18:27:57] Success: Scraped 12 mirrors and 6 download links.
-[18:27:59] [46/51] Scraping: Swallowed Star Season 3 Episode 6 [84] Subtitle Indonesia, English
-[18:27:59] URL: https://animexin.dev/swallowed-star-season-3-episode-6-84-subtitle-indonesia-english/
-[18:27:59] Success: Scraped 12 mirrors and 6 download links.
-[18:28:01] [47/51] Scraping: Swallowed Star Season 3 Episode 5 [83] Subtitle
-[18:28:01] URL: https://animexin.dev/swallowed-star-season-3-episode-5-83-subtitle/
-[18:28:01] Success: Scraped 12 mirrors and 4 download links.
-[18:28:03] [48/51] Scraping: Swallowed Star Season 3 Episode 4 [82] Subtitle
-[18:28:03] URL: https://animexin.dev/swallowed-star-season-3-episode-4-82-subtitle/
-[18:28:03] Success: Scraped 12 mirrors and 6 download links.
-[18:28:05] [49/51] Scraping: Swallowed Star Season 3 Episode 3 [81] Subtitle
-[18:28:05] URL: https://animexin.dev/swallowed-star-season-3-episode-3-81-subtitle/
-[18:28:05] Success: Scraped 13 mirrors and 6 download links.
-[18:28:08] [50/51] Scraping: Swallowed Star Season 3 Episode 2 [80] Subtitle
-[18:28:08] URL: https://animexin.dev/swallowed-star-season-3-episode-2-80-subtitle-2/
-[18:28:08] Success: Scraped 12 mirrors and 6 download links.
-[18:28:10] [51/51] Scraping: Swallowed Star Season 3 Episode 1 [79] Subtitle
-[18:28:10] URL: https://animexin.dev/swallowed-star-season-3-episode-1-79-subtitle/
-[18:28:10] Success: Scraped 11 mirrors and 6 download links.
-[18:28:16] Checkpoint: Saved 11 new items to videos.json (Total database: 12002 items).
-[18:28:17] Checkpoint: Generated and saved catalog.json (Size: 3964 KB).
-[18:28:17] ==========================================
-[18:28:17] Sync Completed: 12/28/2026 18:28:17
-[18:28:17] ==========================================
+[03:45:42] ==========================================
+[03:45:42] Starting Video Sync: 12/29/2026 03:45:42
+[03:45:42] Mode: Incremental Sync (RSS)
+[03:45:42] ==========================================
+[03:45:42] Loaded 12002 existing videos from local database.
+[03:45:43] [Animexin] Scanning recent release pages 1 to 10...
+[03:45:43] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[03:45:44] [Animexin] Found 23 episode links on page 1.
+[03:45:44] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[03:45:44] [Animexin] Found 23 episode links on page 2.
+[03:45:44] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[03:45:44] [Animexin] Found 13 episode links on page 3.
+[03:45:44] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[03:45:45] [Animexin] Found 20 episode links on page 4.
+[03:45:45] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[03:45:45] [Animexin] Found 12 episode links on page 5.
+[03:45:45] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[03:45:46] [Animexin] Found 20 episode links on page 6.
+[03:45:46] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[03:45:47] [Animexin] Found 15 episode links on page 7.
+[03:45:47] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[03:45:48] [Animexin] Found 10 episode links on page 8.
+[03:45:48] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[03:45:49] [Animexin] Found 11 episode links on page 9.
+[03:45:49] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[03:45:50] [Animexin] Found 16 episode links on page 10.
+[03:45:50] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[03:45:50] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-48-256-indonesia-english-sub/
+[03:45:54] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-670-indonesia-english-sub/
+[03:45:57] Found 3 new episodes to scrape.
+[03:45:57] [1/3] Scraping: Wan Jie Du Zun [Ten Thousand Worlds] Episode 513 Indonesia, English Sub
+[03:45:57] URL: https://animexin.dev/wan-jie-du-zun-ten-thousand-worlds-episode-513-indonesia-english-sub/
+[03:45:57] Success: Scraped 15 mirrors and 4 download links.
+[03:45:57] [2/3] Scraping: Martial Master Episode 722 Indonesia, English Sub
+[03:45:57] URL: https://animexin.dev/martial-master-episode-722-indonesia-english-sub/
+[03:45:57] Success: Scraped 15 mirrors and 4 download links.
+[03:45:58] [3/3] Scraping: 100.000 Years of Refining Qi Episode 407 Indonesia, English Sub
+[03:45:58] URL: https://animexin.dev/100-000-years-of-refining-qi-episode-407-indonesia-english-sub/
+[03:45:58] Success: Scraped 15 mirrors and 4 download links.
+[03:45:59] Checkpoint: Saved 3 new items to videos.json (Total database: 12005 items).
+[03:45:59] Checkpoint: Generated and saved catalog.json (Size: 3964 KB).
+[03:45:59] ==========================================
+[03:45:59] Sync Completed: 12/29/2026 03:45:59
+[03:45:59] ==========================================
