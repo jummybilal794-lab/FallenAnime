@@ -673,10 +673,22 @@ foreach ($item in $newItems) {
         }
         
         if ($thumbnail) {
-            $thumbFilename = ($thumbnail.Split('/')[-1].Split('?')[0]) -replace '[^a-zA-Z0-9._-]', '_'
+            $rawThumbName = $thumbnail.Split('/')[-1].Split('?')[0]
+            $extPart = [System.IO.Path]::GetExtension($rawThumbName)
+            $stemPart = ([System.IO.Path]::GetFileNameWithoutExtension($rawThumbName)) -replace '[^a-zA-Z0-9._-]', '_' -replace '^[_-]+|[_-]+$', ''
+            if (-not $stemPart -or $stemPart -notmatch '[a-zA-Z0-9]') {
+                $stemPart = (($item.link.TrimEnd('/')).Split('/')[-1]) -replace '-episode-\d+.*$', '' -replace '[^a-zA-Z0-9._-]', '_'
+            }
+            if (-not $extPart -or $extPart -notmatch '^\.(jpg|jpeg|png|webp|gif|avif)$') { $extPart = '.jpg' }
+            $thumbFilename = "$stemPart$extPart"
             if ($thumbFilename) {
                 $thumbnailsDir = Join-Path $PSScriptRoot "thumbnails"
                 if (-not (Test-Path $thumbnailsDir)) { New-Item -ItemType Directory -Path $thumbnailsDir -Force | Out-Null }
+                # Reuse canonical filename casing if file already exists (prevents Linux/GitHub Pages 404 case mismatches)
+                $existingExact = Get-ChildItem -Path $thumbnailsDir -File | Where-Object { $_.Name -ieq $thumbFilename } | Select-Object -First 1
+                if ($existingExact) {
+                    $thumbFilename = $existingExact.Name
+                }
                 $targetFile = Join-Path $thumbnailsDir $thumbFilename
                 if ((Test-Path $targetFile) -and -not (Test-ValidImageFile $targetFile)) {
                     Remove-Item $targetFile -Force -ErrorAction SilentlyContinue

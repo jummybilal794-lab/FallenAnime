@@ -72,23 +72,33 @@ foreach ($f in (Get-ChildItem -Path $thumbsDir -File)) {
 }
 Assert-True ($corruptThumbs -eq 0) "All thumbnails/ files have valid binary image headers (corrupt=$corruptThumbs)"
 
+$exactThumbSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+foreach ($tf in [System.IO.Directory]::GetFiles($thumbsDir)) {
+    [void]$exactThumbSet.Add("thumbnails/$([System.IO.Path]::GetFileName($tf))")
+}
+$exactEpSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+$epsDir = Join-Path $repoRoot 'episodes'
+foreach ($ef in [System.IO.Directory]::GetFiles($epsDir)) {
+    [void]$exactEpSet.Add("episodes/$([System.IO.Path]::GetFileName($ef))")
+}
+
 $missingThumbRefs = 0
 $missingEpJsons = 0
 foreach ($item in $catalog) {
     if (-not $item.thumbnail -or -not $item.thumbnail.StartsWith('thumbnails/')) {
         $missingThumbRefs++
-    } elseif (-not (Test-Path (Join-Path $repoRoot $item.thumbnail))) {
+    } elseif (-not $exactThumbSet.Contains($item.thumbnail)) {
         $missingThumbRefs++
     }
     if ($item.link) {
         $slug = $item.link.Replace('https://animexin.dev/', '').Replace('https://luciferdonghua.in/', '').TrimEnd('/')
-        if (-not (Test-Path (Join-Path $repoRoot "episodes/$slug.json"))) {
+        if (-not $exactEpSet.Contains("episodes/$slug.json")) {
             $missingEpJsons++
         }
     }
 }
-Assert-True ($missingThumbRefs -eq 0) "Every catalog.json entry resolves to an existing local thumbnail (missing=$missingThumbRefs)"
-Assert-True ($missingEpJsons -eq 0) "Every catalog.json entry has a matching episodes/*.json file (missing=$missingEpJsons)"
+Assert-True ($missingThumbRefs -eq 0) "Every catalog.json entry resolves to an existing local thumbnail exact case (missing=$missingThumbRefs)"
+Assert-True ($missingEpJsons -eq 0) "Every catalog.json entry has a matching episodes/*.json file exact case (missing=$missingEpJsons)"
 
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="
 if ($appJs -match "DAILYMOTION_PLAYER_ID\s*=\s*'([^']+)'") {
