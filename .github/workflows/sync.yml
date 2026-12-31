@@ -52,8 +52,8 @@ jobs:
               ./sync-videos.ps1 -Limit $limitVal
           }
 
-          Write-Host "Running: ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 3"
-          ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 3
+          Write-Host "Running: ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 5"
+          ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 5
           
       - name: Check for changes
         id: git-check
@@ -81,7 +81,7 @@ jobs:
             if ! git pull --rebase --autostash origin main; then
               git rebase --abort || true
               git reset --hard origin/main
-              pwsh -Command "./sync-videos.ps1 -Limit 250; ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 3; ./generate-sitemap.ps1"
+              pwsh -Command "./sync-videos.ps1 -Limit 250; ./sync-anime.ps1 -Limit 40 -SyncCompleted -CompletedSeriesLimit 5; ./generate-sitemap.ps1"
               if [ -n "$(git status --porcelain catalog.json episodes/ thumbnails/ anime/)" ]; then
                 git add catalog.json sitemap.xml episodes/ thumbnails/ anime/ sync.log
                 git commit -m "System: Auto-synced latest episodes and updated sitemap"

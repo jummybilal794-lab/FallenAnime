@@ -36,6 +36,13 @@ $script:SERIES_SLUG_ALIASES = @{
     'mahou-shoujo-ikusei-keikaku-restart'                                      = 'magical-girl-raising-project-restart'
     'disney-twisted-wonderland-the-animation-season-2-episode-of-savanaclaw'   = 'disney-twisted-wonderland-the-animation-episode-of-savanaclaw'
     'even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc' = 'even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fiance'
+    'a-returners-magic-should-be-special-season-2'                             = 'a-returner-s-magic-should-be-special-season-2'
+    'im-looking-for-a-zombie'                                                  = 'i-m-looking-for-a-zombie'
+    'im-dating-a-dark-summoner'                                                = 'i-m-dating-a-dark-summoner'
+    'my-girlfriends-friend'                                                    = 'my-girlfriend-s-friend'
+    'so-whats-wrong-with-getting-reborn-as-a-goblin'                           = 'so-what-s-wrong-with-getting-reborn-as-a-goblin'
+    'the-worlds-strongest-witch'                                               = 'the-world-s-strongest-witch'
+    'uncles-obsession-with-cute-things'                                        = 'uncle-s-obsession-with-cute-things'
 }
 
 function Get-AnimeSeriesSlug([string]$seriesName) {
@@ -75,13 +82,20 @@ function Get-AnimeSeriesAndEp([string]$rawTitle, [string]$postUrl) {
     }
 }
 
-function Fetch-PageHtml([string]$url) {
-    try {
-        $resp = Invoke-WebRequest -Uri $url -Headers @{ 'User-Agent' = $ua } -UseBasicParsing -TimeoutSec 15
-        return [string]$resp.Content
-    } catch {
-        return $null
+function Fetch-PageHtml([string]$url, [int]$Retries = 3) {
+    for ($attempt = 1; $attempt -le $Retries; $attempt++) {
+        try {
+            $resp = Invoke-WebRequest -Uri $url -Headers @{ 'User-Agent' = $ua } -UseBasicParsing -TimeoutSec 20
+            if ($resp -and $resp.Content) {
+                return [string]$resp.Content
+            }
+        } catch {
+            if ($attempt -lt $Retries) {
+                Start-Sleep -Milliseconds (400 * $attempt)
+            }
+        }
     }
+    return $null
 }
 
 function Extract-WordPressMirrors([string]$html, [string]$defaultLabel) {
