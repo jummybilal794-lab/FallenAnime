@@ -3115,3 +3115,394 @@ body::before {
         transform: translateX(-50%);
     }
 }
+
+
+/* ============================================================
+   Theme Polish v3.0 + Mobile Responsive Overhaul
+   ============================================================ */
+
+/* Glowing Accent Section Bars & Gradient Highlight Hairlines */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.section-title::before {
+    content: "";
+    width: 4px;
+    height: 1.25em;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e10f1c, #ff5b3a);
+    box-shadow: 0 0 12px rgba(225, 15, 28, 0.65);
+    flex-shrink: 0;
+}
+
+.popular-anime-section .section-title::before {
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.7);
+}
+
+.hero-card::after,
+.watch-details::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 5%, rgba(225, 15, 28, 0.75) 30%, rgba(255, 91, 58, 0.7) 50%, rgba(124, 58, 237, 0.8) 75%, transparent 95%);
+    pointer-events: none;
+    z-index: 4;
+}
+
+.watch-details {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(20, 14, 18, 0.96), rgba(14, 10, 13, 0.98));
+    backdrop-filter: blur(12px);
+}
+
+/* Hover Play Indicator Orb on Desktop Pointer Devices */
+@media (hover: hover) {
+    .popular-card .card-thumb-wrapper::before,
+    .video-card .card-thumb-wrapper::before {
+        content: "▶";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.75);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: rgba(12, 8, 12, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        color: #ffffff;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-left: 2px;
+        opacity: 0;
+        z-index: 3;
+        pointer-events: none;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(6px);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .popular-card:hover .card-thumb-wrapper::before,
+    .video-card:hover .card-thumb-wrapper::before {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+.chat-toggle-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Mobile UX Overhaul (Phones & Small Tablets) */
+@media (max-width: 768px) {
+    .header {
+        position: sticky !important;
+        top: 0;
+        z-index: 120;
+    }
+
+    .header-container {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 0.5rem !important;
+        padding: 0.6rem 0.85rem !important;
+    }
+
+    .hamburger-menu {
+        order: 1;
+        margin-right: 0.15rem;
+        padding: 0.35rem 0.45rem;
+        font-size: 1.35rem;
+    }
+
+    .logo {
+        order: 2;
+        font-size: 1.25rem !important;
+        gap: 6px !important;
+        margin-right: auto;
+    }
+
+    .logo img {
+        height: 28px !important;
+    }
+
+    .nav {
+        order: 3;
+        width: auto !important;
+        gap: 0.35rem !important;
+        justify-content: flex-end;
+    }
+
+    .nav-link {
+        font-size: 0.78rem !important;
+        padding: 0.34rem 0.58rem !important;
+        border-radius: 999px;
+    }
+
+    #auth-btn {
+        padding: 0.36rem 0.72rem !important;
+        font-size: 0.76rem !important;
+    }
+
+    .search-box {
+        order: 4;
+        flex: 1 0 100% !important;
+        width: 100%;
+        margin: 0.15rem 0 0 !important;
+    }
+
+    .search-box input {
+        padding: 0.58rem 4.8rem 0.58rem 2.25rem;
+        font-size: 0.85rem;
+    }
+
+    .search-icon {
+        left: 0.8rem;
+        font-size: 0.95rem;
+    }
+
+    .search-btn {
+        padding: 0.38rem 0.9rem;
+        font-size: 0.78rem;
+        right: 4px;
+    }
+
+    .main-container {
+        padding: 0.9rem 0.75rem 4.5rem !important;
+        overflow-x: hidden;
+    }
+
+    /* Compact Side-by-Side Hero Card on Mobile */
+    .hero-spotlight {
+        margin-bottom: 1.15rem;
+    }
+
+    .hero-card {
+        min-height: 175px;
+        border-radius: 16px;
+    }
+
+    .hero-content {
+        flex-direction: row !important;
+        text-align: left !important;
+        align-items: center;
+        padding: 1rem 0.95rem 2rem !important;
+        gap: 0.85rem !important;
+    }
+
+    .hero-info {
+        min-width: 0;
+    }
+
+    .hero-pill {
+        font-size: 0.62rem;
+        padding: 0.22rem 0.58rem;
+        margin-bottom: 0.45rem;
+        letter-spacing: 0.45px;
+    }
+
+    .hero-title {
+        font-size: 1.02rem;
+        margin-bottom: 0.55rem;
+    }
+
+    .hero-meta-row {
+        justify-content: flex-start !important;
+        gap: 0.35rem;
+        margin-bottom: 0.72rem;
+    }
+
+    .hero-meta-chip {
+        font-size: 0.68rem;
+        padding: 0.18rem 0.5rem;
+    }
+
+    .hero-actions {
+        justify-content: flex-start !important;
+        gap: 0.5rem;
+    }
+
+    .hero-play-btn {
+        padding: 0.46rem 0.95rem;
+        font-size: 0.8rem;
+    }
+
+    .hero-next-btn {
+        padding: 0.44rem 0.8rem;
+        font-size: 0.74rem;
+    }
+
+    .hero-poster-wrap {
+        flex: 0 0 86px !important;
+        width: 86px !important;
+        border-radius: 10px;
+        transform: none !important;
+    }
+
+    .hero-dots {
+        left: 0.95rem !important;
+        transform: none !important;
+        bottom: 9px;
+    }
+
+    /* Swipeable Horizontal Schedule Strip on Mobile */
+    .schedule-section {
+        margin-bottom: 1.35rem;
+    }
+
+    .schedule-grid {
+        display: flex !important;
+        overflow-x: auto;
+        gap: 0.5rem;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .schedule-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .schedule-btn {
+        flex: 0 0 auto;
+        padding: 0.48rem 0.85rem !important;
+        font-size: 0.78rem !important;
+        border-radius: 999px !important;
+        white-space: nowrap;
+    }
+
+    /* Carousel & Catalog Grid Polish on Mobile */
+    .popular-section {
+        margin-bottom: 1.75rem;
+    }
+
+    .section-title {
+        font-size: 1.15rem;
+    }
+
+    .popular-carousel {
+        gap: 0.75rem;
+        padding: 0.5rem 0 0.75rem;
+    }
+
+    .popular-card {
+        flex: 0 0 132px !important;
+    }
+
+    .source-pills {
+        margin-left: 0;
+        margin-right: 0;
+        width: 100%;
+        gap: 0.4rem;
+    }
+
+    .source-pill {
+        padding: 0.34rem 0.72rem;
+        font-size: 0.75rem;
+    }
+
+    .catalog-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.72rem !important;
+    }
+
+    /* Watch View Mobile Readability Fixes */
+    .watch-container {
+        gap: 1.15rem;
+    }
+
+    .player-wrapper {
+        border-radius: 12px;
+    }
+
+    .player-title-bar {
+        font-size: 0.72rem;
+        padding: 0.4rem 0.65rem;
+    }
+
+    .watch-details {
+        padding: 1rem !important;
+        margin-top: 0.85rem !important;
+    }
+
+    .watch-meta-top {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.4rem !important;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .watch-title-row {
+        width: 100%;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.65rem;
+    }
+
+    .watch-title {
+        font-size: 1.12rem !important;
+        line-height: 1.3 !important;
+        word-break: break-word;
+    }
+
+    .watch-date {
+        font-size: 0.78rem;
+        padding-top: 0;
+    }
+
+    .mirror-selector-box {
+        padding: 0.85rem !important;
+        gap: 0.6rem !important;
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .custom-select-wrapper {
+        flex: none !important;
+        max-width: 100%;
+    }
+
+    .watch-sidebar {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .chat-toggle-btn {
+        bottom: 14px !important;
+        right: 14px !important;
+        padding: 0.52rem 0.82rem !important;
+        font-size: 0.78rem !important;
+        box-shadow: 0 6px 20px rgba(225, 15, 28, 0.5);
+    }
+
+    .chat-label {
+        display: none;
+    }
+}
+
+@media (max-width: 400px) {
+    .nav-link {
+        font-size: 0.72rem !important;
+        padding: 0.3rem 0.45rem !important;
+    }
+
+    .logo {
+        font-size: 1.1rem !important;
+    }
+}

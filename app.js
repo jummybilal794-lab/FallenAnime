@@ -2908,14 +2908,18 @@ function initChatCounter() {
     const chatToggleSpan = document.querySelector('#chat-toggle-btn span');
     if (!chatToggleSpan) return;
 
-    let baseCount = Math.floor(Math.random() * 15) + 15; // Start with 15-30 people
-    chatToggleSpan.textContent = `💬 FallenAnime Chat 👤 ${baseCount}`;
+    let baseCount = Math.floor(Math.random() * 15) + 15;
+    const renderChatBadge = (count) => {
+        const bubble = String.fromCodePoint(0x1F4AC);
+        const userIcon = String.fromCodePoint(0x1F465);
+        chatToggleSpan.innerHTML = `${bubble} <span class="chat-label">FallenAnime Chat</span> <span class="chat-count">${userIcon} ${count}</span>`;
+    };
+    renderChatBadge(baseCount);
 
     setInterval(() => {
-        // Fluctuates by -2, -1, 0, 1, 2
         const change = Math.floor(Math.random() * 5) - 2;
         baseCount = Math.max(8, baseCount + change);
-        chatToggleSpan.textContent = `💬 FallenAnime Chat 👤 ${baseCount}`;
+        renderChatBadge(baseCount);
     }, 10000); // Update every 10 seconds
 }
 

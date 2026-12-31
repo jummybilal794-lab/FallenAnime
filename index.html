@@ -59,7 +59,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=2.9.0">
+    <link rel="stylesheet" href="style.css?v=3.0.0">
 </head>
 <body>
     <!-- Top Header -->
@@ -377,7 +377,7 @@
 
     <!-- Floating Chat Button -->
     <button class="chat-toggle-btn" id="chat-toggle-btn" title="Open Community Chat">
-        <span>💬 FallenAnime Chat</span>
+        <span class="chat-toggle-inner">💬 <span class="chat-label">FallenAnime Chat</span> <span class="chat-count" id="chat-online-count"></span></span>
     </button>
 
     <!-- Chat Drawer -->
@@ -549,6 +549,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-    <script src="app.js?v=3.4.1"></script>
+    <script src="app.js?v=3.4.2"></script>
 </body>
 </html>
