@@ -738,15 +738,31 @@ function applyFiltersAndSearchEpisodes() {
         return matchesSearch && matchesCategory && matchesDay && matchesNavFilter;
     });
 
-    // Sort results by relevance when searching, otherwise newest first across active pool
-    if (keyword) {
+    // Prevent backfilled anime episodes from flooding/scattering the Latest Release feed:
+    // When browsing unsearched feed (not Favorites/History), keep only the latest episode per Anime series.
+    if (!keyword && activeNavFilter === 'All' && !activeScheduleDay && activeFilter === 'All') {
+        const sortedByTime = [...filteredVideos].sort((a, b) => (b._timestamp || 0) - (a._timestamp || 0));
+        const seenAnimeSeries = new Set();
+        filteredVideos = sortedByTime.filter(v => {
+            if (!v._isAnime) return true;
+            const sKey = v.seriesSlug || v.series || v.title;
+            if (seenAnimeSeries.has(sKey)) return false;
+            seenAnimeSeries.add(sKey);
+            return true;
+        });
+    } else if (keyword) {
+        // Group matched episodes cleanly by series and sort strictly 1, 2, 3, 4...
         filteredVideos.sort((a, b) => {
-            const scoreA = getSearchScore(a, keyword);
-            const scoreB = getSearchScore(b, keyword);
+            const scoreA = Math.floor(getSearchScore(a, keyword) / 25);
+            const scoreB = Math.floor(getSearchScore(b, keyword) / 25);
             if (scoreB !== scoreA) return scoreB - scoreA;
-            const epA = a._isAnime ? (a.epNum || 0) : getEpisodeNumber(a.title);
-            const epB = b._isAnime ? (b.epNum || 0) : getEpisodeNumber(b.title);
-            if (epA > 0 && epB > 0 && epA !== epB) return epA - epB;
+            const serA = (a._isAnime ? (a.series || '') : getSeriesName(a.title || '')).toLowerCase();
+            const serB = (b._isAnime ? (b.series || '') : getSeriesName(b.title || '')).toLowerCase();
+            if (serA && serB && serA === serB) {
+                const epA = a._isAnime ? (a.epNum || 0) : getEpisodeNumber(a.title);
+                const epB = b._isAnime ? (b.epNum || 0) : getEpisodeNumber(b.title);
+                if (epA !== epB) return epA - epB;
+            }
             return (b._timestamp || 0) - (a._timestamp || 0);
         });
     } else {
@@ -2730,8 +2746,9 @@ function setupEventListeners() {
             updateSourcePillsUI(activeSourceFilter);
             currentView = 'episodes';
             if (activeSourceFilter === 'anime') {
+                currentView = (catalogSort && catalogSort.value === 'episodes') ? 'episodes' : 'anime';
                 syncActiveNavState('Anime');
-                catalogHeading.textContent = 'Latest Anime (Sub & HD)';
+                catalogHeading.textContent = currentView === 'anime' ? 'All Anime Series' : 'Latest Anime (Sub & HD)';
                 if (sortContainer) sortContainer.style.display = 'flex';
             } else if (activeSourceFilter === 'donghua') {
                 syncActiveNavState('All');
