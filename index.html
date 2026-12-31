@@ -59,7 +59,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=2.7.2">
+    <link rel="stylesheet" href="style.css?v=2.8.0">
 </head>
 <body>
     <!-- Top Header -->
@@ -74,14 +74,14 @@
             </a>
             
             <div class="search-box">
-                <input type="text" id="search-input" placeholder="Search donghua series or episodes..." aria-label="Search videos">
+                <input type="text" id="search-input" placeholder="Search donghua & anime series or episodes..." aria-label="Search videos">
                 <span class="search-icon">🔍</span>
                 <button class="search-btn" id="search-btn" aria-label="Submit search">Search</button>
             </div>
             
             <nav class="nav">
-                <a href="#" class="nav-link active" id="nav-all">All Episodes</a>
-                <a href="#" class="nav-link" id="nav-anime">All Anime</a>
+                <a href="#" class="nav-link active" id="nav-all">Donghua</a>
+                <a href="#" class="nav-link" id="nav-anime">Anime</a>
                 <a href="#" class="nav-link" id="nav-favorites" style="display: none;">My Favorites</a>
                 <a href="#" class="nav-link" id="nav-history" style="display: none;">Watch History</a>
                 <button class="btn btn-primary" id="open-sync-btn" style="display: none;">Sync Hub</button>
@@ -252,8 +252,19 @@
 
         <!-- Popular Today Section -->
         <section class="popular-section" id="popular-section">
-            <h2 class="section-title">Popular Today</h2>
+            <h2 class="section-title">Popular Donghua Today</h2>
             <div class="popular-carousel" id="popular-carousel">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Popular Anime Today Section (Anitaku / Multi-Mirror Anime) -->
+        <section class="popular-section popular-anime-section" id="popular-anime-section" style="display: none;">
+            <div class="popular-header-row">
+                <h2 class="section-title">Popular Anime Today</h2>
+                <button type="button" class="btn-explore-anime" id="btn-explore-anime">Browse All Anime &rarr;</button>
+            </div>
+            <div class="popular-carousel" id="popular-anime-carousel">
                 <!-- Populated dynamically -->
             </div>
         </section>
@@ -263,6 +274,11 @@
             <div class="section-header">
                 <div class="section-header-top">
                     <h2 class="section-title" id="catalog-heading">Latest Release</h2>
+                    <div class="source-pills" id="source-filter-pills">
+                        <button type="button" class="source-pill active" data-source="all">All</button>
+                        <button type="button" class="source-pill" data-source="donghua">Donghua</button>
+                        <button type="button" class="source-pill" data-source="anime">Anime (Sub &amp; HD)</button>
+                    </div>
                     <div class="sort-container" id="sort-container" style="display: none; margin-left: auto; margin-right: 12px;">
                         <select id="catalog-sort" class="sort-select" aria-label="Sort Anime">
                             <option value="newest">🆕 Newest First</option>
@@ -474,8 +490,8 @@
             </div>
             
             <nav class="drawer-nav">
-                <a href="#" class="drawer-nav-link active" id="drawer-nav-all">🏠 All Episodes</a>
-                <a href="#" class="drawer-nav-link" id="drawer-nav-anime">🎬 All Anime</a>
+                <a href="#" class="drawer-nav-link active" id="drawer-nav-all">🏠 Donghua (Latest)</a>
+                <a href="#" class="drawer-nav-link" id="drawer-nav-anime">🎬 Anime (Multi-Mirror)</a>
                 <a href="#" class="drawer-nav-link" id="drawer-nav-schedule">📅 Release Schedule</a>
                 <a href="#" class="drawer-nav-link" id="drawer-nav-favorites">⭐ My Favorites</a>
                 <a href="#" class="drawer-nav-link" id="drawer-nav-history">🕒 Watch History</a>
@@ -529,6 +545,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-    <script src="app.js?v=3.2.7"></script>
+    <script src="app.js?v=3.3.0"></script>
 </body>
 </html>

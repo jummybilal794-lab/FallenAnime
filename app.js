@@ -23,6 +23,11 @@ let syncIntervalId = null;
 let catalogLayout = 'grid'; // 'grid' or 'list'
 let currentView = 'episodes'; // 'episodes' or 'anime'
 let currentDetailedVideo = null;
+let allAnimeVideos = [];
+let isAnimeCatalogLoaded = false;
+let activeSourceFilter = 'all'; // 'all' | 'donghua' | 'anime'
+const animeSeriesCache = new Map();
+let currentAnimeSeriesEpisodes = null;
 let autoSwitchInterval = null;
 
 const safeLocalStorage = {
@@ -121,6 +126,9 @@ const catalogSort = document.getElementById('catalog-sort');
 const scheduleSection = document.getElementById('schedule-section');
 const popularSection = document.getElementById('popular-section');
 const popularCarousel = document.getElementById('popular-carousel');
+const popularAnimeSection = document.getElementById('popular-anime-section');
+const popularAnimeCarousel = document.getElementById('popular-anime-carousel');
+const btnExploreAnime = document.getElementById('btn-explore-anime');
 
 const dbCount = document.getElementById('db-count');
 const syncStatusIndicator = document.getElementById('sync-status-indicator');
@@ -156,6 +164,7 @@ window.handleImageError = function(img) {
     img.dataset.failCount = attempts + 1;
     
     // Tier 1: If it was loading from local thumbnails/, try jsDelivr CDN
+    if (attempts === 0 && currentSrc.includes('animenosub.to/') && !currentSrc.includes('wp.com')) { img.src = currentSrc.replace(/^https?:\/\/animenosub\.to\//i, 'https://i0.wp.com/animenosub.to/'); return; }
     if (attempts === 0 && currentSrc.includes('thumbnails/')) {
         const file = currentSrc.split('/').pop().split('?')[0];
         img.src = 'https://cdn.jsdelivr.net/gh/jummybilal794-lab/FallenAnime@main/thumbnails/' + file;
@@ -536,8 +545,9 @@ async function loadDatabase() {
         // Render initial UI
         applyFiltersAndSearch();
         
-        // Handle initial hash routing
+        // Handle initial hash routing immediately for Donghua, then hydrate Anime catalog in background
         handleHashRoute();
+        loadAnimeDatabase();
     } catch (error) {
         console.error('Failed to load catalog database, falling back:', error);
         await loadDatabaseFallback();
@@ -569,6 +579,7 @@ async function loadDatabaseFallback() {
         populateDrawerAccordions();
         applyFiltersAndSearch();
         handleHashRoute();
+        loadAnimeDatabase();
         fullVideoDetails = allVideos;
         isFullDetailsLoaded = true;
     } catch (err) {
@@ -661,16 +672,41 @@ function applyFiltersAndSearch() {
     }
 }
 
+function getActiveEpisodePool(ignoreSourceFilterForFavorites = true) {
+    if (ignoreSourceFilterForFavorites && (activeNavFilter === 'Favorites' || activeNavFilter === 'History')) {
+        return [...allVideos, ...allAnimeVideos];
+    }
+    if (activeSourceFilter === 'donghua') return allVideos;
+    if (activeSourceFilter === 'anime') return allAnimeVideos;
+    return [...allVideos, ...allAnimeVideos];
+}
+
+function getVideoHashUrl(video) {
+    if (video && video._isAnime && video.seriesSlug) {
+        return `#watch?anime=${encodeURIComponent(video.seriesSlug)}&ep=${video.epNum || 0}`;
+    }
+    const idx = allVideos.indexOf(video);
+    return `#watch?idx=${idx}`;
+}
+
+function updateSourcePillsUI(source) {
+    document.querySelectorAll('.source-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.source === source);
+    });
+}
+
 function applyFiltersAndSearchEpisodes() {
     const keyword = searchInput.value.toLowerCase().trim();
-    
-    filteredVideos = allVideos.filter(video => {
+    const pool = getActiveEpisodePool(true);
+
+    filteredVideos = pool.filter(video => {
         const matchesSearch = !keyword || 
-                              video.title.toLowerCase().includes(keyword) || 
+                              (video.title && video.title.toLowerCase().includes(keyword)) || 
+                              (video.series && video.series.toLowerCase().includes(keyword)) ||
                               (video.description && video.description.toLowerCase().includes(keyword));
         
         const matchesCategory = activeFilter === 'All' || 
-                                (video.categories && video.categories.includes(activeFilter));
+                                (video.categories && video.categories.some(c => typeof c === 'string' && c.toLowerCase() === activeFilter.toLowerCase()));
         
         let matchesNavFilter = true;
         if (activeNavFilter === 'Favorites') {
@@ -699,28 +735,19 @@ function applyFiltersAndSearchEpisodes() {
         return matchesSearch && matchesCategory && matchesDay && matchesNavFilter;
     });
 
-    // If there is a search keyword, sort results by search relevance score
+    // Sort results by relevance when searching, otherwise newest first across active pool
     if (keyword) {
         filteredVideos.sort((a, b) => {
             const scoreA = getSearchScore(a, keyword);
             const scoreB = getSearchScore(b, keyword);
-            
-            if (scoreB !== scoreA) {
-                return scoreB - scoreA; // Higher relevance score first
-            }
-            
-            // For matching episodes of the same series, sort in ascending order: 1, 2, 3, 4 etc.
-            const epA = getEpisodeNumber(a.title);
-            const epB = getEpisodeNumber(b.title);
-            if (epA > 0 && epB > 0 && epA !== epB) {
-                return epA - epB;
-            }
-            
-            // If scores are equal and no ep number, keep newer publication date first
-            const dateA = new Date(a.pubDate);
-            const dateB = new Date(b.pubDate);
-            return (isNaN(dateB.getTime()) ? 0 : dateB) - (isNaN(dateA.getTime()) ? 0 : dateA);
+            if (scoreB !== scoreA) return scoreB - scoreA;
+            const epA = a._isAnime ? (a.epNum || 0) : getEpisodeNumber(a.title);
+            const epB = b._isAnime ? (b.epNum || 0) : getEpisodeNumber(b.title);
+            if (epA > 0 && epB > 0 && epA !== epB) return epA - epB;
+            return (b._timestamp || 0) - (a._timestamp || 0);
         });
+    } else {
+        filteredVideos.sort((a, b) => (b._timestamp || 0) - (a._timestamp || 0));
     }
 
     renderCatalogGrid();
@@ -729,10 +756,13 @@ function applyFiltersAndSearchEpisodes() {
 function applyFiltersAndSearchAnime() {
     const keyword = searchInput.value.toLowerCase().trim();
     
-    // Group allVideos by series name
+    // Group active source catalog by series name
+    const sourcePool = activeSourceFilter === 'anime'
+        ? allAnimeVideos
+        : (activeSourceFilter === 'donghua' ? allVideos : [...allVideos, ...allAnimeVideos]);
     const seriesMap = {};
-    allVideos.forEach(v => {
-        const sName = getSeriesName(v.title);
+    sourcePool.forEach(v => {
+        const sName = v._isAnime ? (v.series || getSeriesName(v.title)) : getSeriesName(v.title);
         if (sName) {
             const decodedName = decodeHTMLEntities(sName).trim();
             if (decodedName.length > 0) {
@@ -871,37 +901,44 @@ function renderCatalogGridEpisodes() {
     const visibleVideos = filteredVideos.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     
     visibleVideos.forEach((video) => {
-        const mainIndex = allVideos.indexOf(video);
+        const mainIndex = video._isAnime ? `anime-${video.seriesSlug}-${video.epNum || 0}` : allVideos.indexOf(video);
         
         const card = document.createElement('div');
-        card.className = 'video-card';
+        card.className = video._isAnime ? 'video-card anime-card' : 'video-card';
         card.id = `video-card-${mainIndex}`;
         
         const formattedDate = formatDate(video.pubDate);
-        const epText = extractEpisodeText(video.title);
+        const epText = video._isAnime && video.epNum ? `Ep ${video.epNum}` : extractEpisodeText(video.title);
         const titleClean = sanitizeTitle(video.title);
+        const topBadge = video._isAnime
+            ? '<span class="card-badge-top-left card-badge-anime">ANIME</span>'
+            : '<span class="card-badge-top-left">ONA</span>';
+        const isDub = /\bdub\b/i.test(video.title || '');
+        const subBadge = video._isAnime
+            ? (video.mirrorCount > 1 ? `${isDub ? 'Sub & Dub' : 'Sub'} (${video.mirrorCount})` : (isDub ? 'Sub & Dub' : 'Sub'))
+            : 'Sub';
         
         const isWatched = userWatched.includes(video.link);
-        const watchedBadge = isWatched ? `<span class="card-badge-watched">✓ Watched</span>` : '';
+        const watchedBadge = isWatched ? `<span class="card-badge-watched">${String.fromCharCode(0x2713)} Watched</span>` : '';
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${watchedBadge}
-                <span class="card-badge-top-left">ONA</span>
+                ${topBadge}
                 <span class="card-badge-bottom-left">${epText}</span>
-                <span class="card-badge-bottom-right">Sub</span>
+                <span class="card-badge-bottom-right">${subBadge}</span>
             </div>
             <div class="card-details">
                 <h3 class="card-title">${titleClean}</h3>
                 <div class="card-meta">
-                    <span class="card-time-badge">📅 ${formattedDate}</span>
+                    <span class="card-time-badge">${String.fromCodePoint(0x1F4C5)} ${formattedDate}</span>
                 </div>
             </div>
         `;
         
         card.addEventListener('click', () => {
-            window.location.hash = `#watch?idx=${mainIndex}`;
+            window.location.hash = getVideoHashUrl(video);
         });
         
         catalogGrid.appendChild(card);
@@ -975,11 +1012,10 @@ function renderCatalogGridAnime() {
         card.addEventListener('click', () => {
             searchInput.value = series.name;
             currentView = 'episodes';
-            if (sortContainer) sortContainer.style.display = 'none';
-            catalogHeading.textContent = 'Latest Release';
+            if (sortContainer) sortContainer.style.display = activeSourceFilter === 'anime' ? 'flex' : 'none';
+            catalogHeading.textContent = activeSourceFilter === 'anime' ? series.name : 'Latest Release';
             
-            // Sync nav styling to "All Episodes"
-            syncActiveNavState('All');
+            syncActiveNavState(activeSourceFilter === 'anime' ? 'Anime' : 'All');
             activeNavFilter = 'All';
             
             applyFiltersAndSearch();
@@ -1004,9 +1040,19 @@ function renderCatalogGridAnime() {
 // Handle Hash Routing
 function handleHashRoute() {
     const hash = window.location.hash;
+    if (hash.startsWith('#watch?anime=')) {
+        const params = new URLSearchParams(hash.slice('#watch?'.length));
+        const seriesSlug = params.get('anime');
+        const epNum = parseFloat(params.get('ep') || '0');
+        if (seriesSlug) {
+            showAnimeWatchView(seriesSlug, epNum, true);
+            return;
+        }
+    }
     if (hash.startsWith('#watch?idx=')) {
         const index = parseInt(hash.split('idx=')[1]);
         if (!isNaN(index) && allVideos[index]) {
+            currentAnimeSeriesEpisodes = null;
             showWatchView(index, true);
             return;
         }
@@ -1147,6 +1193,7 @@ function showWatchView(index, scroll = true) {
     // Hide home sections
     scheduleSection.style.display = 'none';
     popularSection.style.display = 'none';
+    if (popularAnimeSection) popularAnimeSection.style.display = 'none';
     
     // Scroll to player smooth if requested
     if (scroll) {
@@ -1551,7 +1598,7 @@ function showWatchView(index, scroll = true) {
 // Hide watch section
 function hideWatchView() {
     watchSection.style.display = 'none';
-    catalogHeading.textContent = 'Latest Release';
+    if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
     playerContainer.innerHTML = `
         <div class="player-placeholder">
             <p>Select an episode or mirror to begin playback.</p>
@@ -1561,6 +1608,7 @@ function hideWatchView() {
     // Show home sections
     scheduleSection.style.display = 'block';
     popularSection.style.display = 'block';
+    if (popularAnimeSection && allAnimeVideos.length > 0) popularAnimeSection.style.display = 'block';
 
     // Reset SEO Metadata to default
     document.title = 'FallenAnime';
@@ -1737,7 +1785,7 @@ function normalizeMirrorUrl(url) {
 function getIframeReferrerPolicy(srcUrl) {
     if (!srcUrl) return '';
     if (isDailymotionEmbedUrl(srcUrl) || /(?:youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(srcUrl)) return 'origin';
-    if (/rumble\.com/i.test(srcUrl)) return 'no-referrer';
+    if (/(?:rumble\.com|vidmoly\.|bysesayeveum\.|vidaraa\.|animegg\.org)/i.test(srcUrl)) return 'no-referrer';
     return '';
 }
 
@@ -2282,7 +2330,7 @@ function populateDrawerAccordions() {
             closeDrawer();
             currentView = 'episodes';
             if (sortContainer) sortContainer.style.display = 'none';
-            catalogHeading.textContent = 'Latest Release';
+            if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
             // Set search bar to this series name and filter
             searchInput.value = series;
             activeFilter = 'All';
@@ -2625,10 +2673,11 @@ function setupEventListeners() {
     
     // Logo / Brand clicks
     logoBtn.addEventListener('click', (e) => {
+        activeSourceFilter = 'all'; updateSourcePillsUI('all'); syncActiveNavState('All');
         e.preventDefault();
         currentView = 'episodes';
         if (sortContainer) sortContainer.style.display = 'none';
-        catalogHeading.textContent = 'Latest Release';
+        if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
         searchInput.value = '';
         activeFilter = 'All';
         activeScheduleDay = null;
@@ -2641,9 +2690,12 @@ function setupEventListeners() {
     
     navAll.addEventListener('click', (e) => {
         e.preventDefault();
+        activeSourceFilter = 'donghua';
+        updateSourcePillsUI('donghua');
         currentView = 'episodes';
+        syncActiveNavState('All');
         if (sortContainer) sortContainer.style.display = 'none';
-        catalogHeading.textContent = 'Latest Release';
+        catalogHeading.textContent = 'Latest Donghua';
         searchInput.value = '';
         activeFilter = 'All';
         activeScheduleDay = null;
@@ -2654,13 +2706,44 @@ function setupEventListeners() {
         applyFiltersAndSearch();
     });
 
+    document.querySelectorAll('.source-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeSourceFilter = btn.dataset.source || 'all';
+            updateSourcePillsUI(activeSourceFilter);
+            currentView = 'episodes';
+            if (activeSourceFilter === 'anime') {
+                syncActiveNavState('Anime');
+                catalogHeading.textContent = 'Latest Anime (Sub & HD)';
+                if (sortContainer) sortContainer.style.display = 'flex';
+            } else if (activeSourceFilter === 'donghua') {
+                syncActiveNavState('All');
+                catalogHeading.textContent = 'Latest Donghua';
+                if (sortContainer) sortContainer.style.display = 'none';
+            } else {
+                syncActiveNavState('All');
+                if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
+                if (sortContainer) sortContainer.style.display = 'none';
+            }
+            applyFiltersAndSearch();
+        });
+    });
+
+    if (btnExploreAnime) {
+        btnExploreAnime.addEventListener('click', () => {
+            if (navAnime) navAnime.click();
+            scrollToCatalog();
+        });
+    }
+
     if (navAnime) {
         navAnime.addEventListener('click', (e) => {
             e.preventDefault();
-            currentView = 'anime';
+            activeSourceFilter = 'anime';
+            updateSourcePillsUI('anime');
+            currentView = (catalogSort && (catalogSort.value === 'az' || catalogSort.value === 'za')) ? 'anime' : 'episodes';
             syncActiveNavState('Anime');
             if (sortContainer) sortContainer.style.display = 'flex';
-            catalogHeading.textContent = 'All Anime Series';
+            catalogHeading.textContent = currentView === 'anime' ? 'All Anime Series' : 'Latest Anime (Sub & HD)';
             searchInput.value = '';
             activeFilter = 'All';
             activeScheduleDay = null;
@@ -2675,6 +2758,10 @@ function setupEventListeners() {
     if (catalogSort) {
         catalogSort.addEventListener('change', () => {
             currentPage = 1;
+            if (activeSourceFilter === 'anime') {
+                currentView = (catalogSort.value === 'az' || catalogSort.value === 'za') ? 'anime' : 'episodes';
+                catalogHeading.textContent = currentView === 'anime' ? 'All Anime Series' : 'Latest Anime (Sub & HD)';
+            }
             applyFiltersAndSearch();
         });
     }
@@ -3263,7 +3350,7 @@ function initAuth() {
             e.preventDefault();
             currentView = 'episodes';
             if (sortContainer) sortContainer.style.display = 'none';
-            catalogHeading.textContent = 'Latest Release';
+            if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
             syncActiveNavState('All');
             activeNavFilter = 'All';
             applyFiltersAndSearch();
@@ -4040,6 +4127,8 @@ function reorderMirrors(mirrors) {
         const isEnglish = label.includes('english') || label.includes('eng') || label.includes('hardsub english') || label.includes('[eng]') || fullText.includes('english sub') || fullText.includes('eng sub');
         const isAllSub = label.includes('all sub') || label.includes('multi') || label.includes('softsub');
         const isIndo = label.includes('indonesia') || label.includes('indo') || label.includes('hardsub indonesia');
+        const isAnimeSub = !isIndo && (label.startsWith('sub') || label.includes('sub -') || label.includes('anitaku') || label.includes('animegg') || label.includes('dub'));
+        const isRaw = /\braw\b/i.test(label);
         
         // Priority #1: Dailymotion Player (Highest priority when playing an episode)
         if (isDailymotion) {
@@ -4051,6 +4140,20 @@ function reorderMirrors(mirrors) {
                 score += 1500; // #3 Dailymotion Indonesia (if only Indo is available)
             } else {
                 score += 4000; // Generic / Unlabelled Dailymotion
+            }
+        } else if (isAnimeSub && !isRaw) {
+            if (fullText.includes('animegg.org')) {
+                score += 3200;
+            } else if (fullText.includes('vidmoly')) {
+                score += 3100;
+            } else if (fullText.includes('bysesayeveum')) {
+                score += 3000;
+            } else if (fullText.includes('vidaraa')) {
+                score += 2900;
+            } else if (fullText.includes('blogger.com')) {
+                score += 2800;
+            } else {
+                score += 2200;
             }
         } else if (isEnglish) {
             if (fullText.includes('odysee')) {
@@ -4106,6 +4209,10 @@ function reorderMirrors(mirrors) {
             score -= 1500;
         }
 
+        if (/\braw\b/i.test(label)) {
+            score -= 400;
+        }
+
         // Severely penalize placeholders
         if (isPlaceholderMirror(mirror)) {
             score -= 10000;
@@ -4123,4 +4230,264 @@ function reorderMirrors(mirrors) {
     });
     
     return sorted;
+}
+
+
+// ============================================================
+// Dual Source Integration: Anime Catalog + Multi-Mirror Watch
+// ============================================================
+async function loadAnimeDatabase() {
+    try {
+        const res = await fetch('anime/catalog.json?v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data)) return;
+
+        allAnimeVideos = data.map(item => ({
+            ...item,
+            _isAnime: true,
+            title: decodeHTMLEntities(item.title || ''),
+            series: decodeHTMLEntities(item.series || ''),
+            _timestamp: item.pubDate ? (Date.parse(item.pubDate) || 0) : 0
+        }));
+        allAnimeVideos.sort((a, b) => b._timestamp - a._timestamp);
+        isAnimeCatalogLoaded = true;
+
+        if (dbCount) {
+            dbCount.textContent = `${allVideos.length} Donghua | ${allAnimeVideos.length} Anime`;
+        }
+
+        renderPopularAnimeCarousel();
+
+        // Refresh active view if user clicked Anime, Favorites/History, or typed a search query
+        if (activeSourceFilter !== 'donghua' || (searchInput && searchInput.value.trim()) || activeNavFilter !== 'All') {
+            applyFiltersAndSearch();
+        }
+        if (window.location.hash.startsWith('#watch?anime=')) {
+            handleHashRoute();
+        }
+    } catch (err) {
+        console.warn('Anime catalog failed to load:', err);
+    }
+}
+
+function renderPopularAnimeCarousel() {
+    if (!popularAnimeSection || !popularAnimeCarousel) return;
+    popularAnimeCarousel.innerHTML = '';
+
+    if (!allAnimeVideos || allAnimeVideos.length === 0) {
+        popularAnimeSection.style.display = 'none';
+        return;
+    }
+
+    // Showcase distinct anime series (prioritize Sub/Dub & multi-mirror releases)
+    const seenSeries = new Set();
+    const featured = [];
+    for (const item of allAnimeVideos) {
+        const key = item.seriesSlug || item.series || item.title;
+        if (seenSeries.has(key)) continue;
+        seenSeries.add(key);
+        featured.push(item);
+        if (featured.length >= 12) break;
+    }
+
+    if (featured.length === 0) {
+        popularAnimeSection.style.display = 'none';
+        return;
+    }
+
+    popularAnimeSection.style.display = window.location.hash.startsWith('#watch') ? 'none' : 'block';
+
+    featured.forEach(video => {
+        const card = document.createElement('div');
+        card.className = 'popular-card';
+        const epText = video.epNum ? `Ep ${video.epNum}` : 'Watch';
+        const titleClean = sanitizeTitle(video.title);
+        const isDub = /\bdub\b/i.test(video.title || '');
+        const subBadge = isDub ? 'Sub & Dub' : (video.mirrorCount > 1 ? `${video.mirrorCount} Mirrors` : 'HD Sub');
+
+        card.innerHTML = `
+            <div class="card-thumb-wrapper">
+                <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
+                <span class="card-badge-top-left card-badge-anime">ANIME</span>
+                <span class="card-badge-bottom-left">${epText}</span>
+                <span class="card-badge-bottom-right">${subBadge}</span>
+            </div>
+            <div class="card-details">
+                <h3 class="card-title">${titleClean}</h3>
+            </div>
+        `;
+        card.addEventListener('click', () => {
+            window.location.hash = getVideoHashUrl(video);
+        });
+        popularAnimeCarousel.appendChild(card);
+    });
+}
+
+async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
+    if (!seriesSlug) return;
+    if (scroll && window._failedMirrors) {
+        window._failedMirrors.clear();
+    }
+
+    let seriesData = animeSeriesCache.get(seriesSlug);
+    if (!seriesData) {
+        watchSection.style.display = 'block';
+        scheduleSection.style.display = 'none';
+        popularSection.style.display = 'none';
+        if (popularAnimeSection) popularAnimeSection.style.display = 'none';
+        if (playerContainer) {
+            playerContainer.innerHTML = `<div class="player-placeholder"><p>Loading anime series &amp; multi-mirror players...</p></div>`;
+        }
+        try {
+            const res = await fetch(`anime/series/${encodeURIComponent(seriesSlug)}.json?v=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            seriesData = await res.json();
+            animeSeriesCache.set(seriesSlug, seriesData);
+        } catch (err) {
+            console.error('Failed to load anime series JSON:', err);
+            if (playerContainer) {
+                playerContainer.innerHTML = `<div class="player-placeholder"><p style="color: var(--danger)">Could not load anime episode data.</p></div>`;
+            }
+            return;
+        }
+    }
+
+    const episodes = Array.isArray(seriesData.episodes) ? [...seriesData.episodes] : [];
+    episodes.sort((a, b) => (a.epNum || 0) - (b.epNum || 0));
+    if (episodes.length === 0) return;
+
+    let epObj = epNum > 0
+        ? episodes.find(e => Number(e.epNum) === Number(epNum))
+        : null;
+    if (!epObj) epObj = episodes[episodes.length - 1];
+
+    const sortedMirrors = reorderMirrors(epObj.mirrors || []);
+    const detailedVideo = {
+        _isAnime: true,
+        seriesSlug,
+        series: seriesData.series,
+        epNum: epObj.epNum || 0,
+        title: decodeHTMLEntities(epObj.title || `${seriesData.series} Episode ${epObj.epNum}`),
+        link: epObj.link,
+        pubDate: epObj.pubDate || seriesData.updatedAt,
+        thumbnail: epObj.thumbnail || seriesData.thumbnail || 'logo.png',
+        categories: seriesData.categories || ['Anime'],
+        description: seriesData.description || `Watch ${seriesData.series} Episode ${epObj.epNum} in HD with multiple working mirror players.`,
+        mirrors: sortedMirrors,
+        downloads: epObj.downloads || []
+    };
+    currentDetailedVideo = detailedVideo;
+
+    watchSection.style.display = 'block';
+    scheduleSection.style.display = 'none';
+    popularSection.style.display = 'none';
+    if (popularAnimeSection) popularAnimeSection.style.display = 'none';
+    catalogHeading.textContent = 'Browse More Episodes';
+    if (scroll) watchSection.scrollIntoView({ behavior: 'smooth' });
+
+    const cleanTitle = sanitizeTitle(detailedVideo.title);
+    document.title = `${cleanTitle} - FallenAnime`;
+    watchTitle.textContent = cleanTitle;
+    watchDate.textContent = `Published: ${formatDate(detailedVideo.pubDate)}`;
+    watchDescription.textContent = detailedVideo.description;
+
+    watchCategories.innerHTML = '';
+    (detailedVideo.categories || []).forEach(c => {
+        if (c && typeof c === 'string' && c.trim()) {
+            const tag = document.createElement('span');
+            tag.className = 'category-tag';
+            tag.textContent = c.trim();
+            watchCategories.appendChild(tag);
+        }
+    });
+
+    mirrorSelect.innerHTML = '';
+    if (sortedMirrors.length > 0) {
+        sortedMirrors.forEach(mirror => {
+            const opt = document.createElement('option');
+            opt.value = mirror.index;
+            opt.textContent = mirror.label;
+            mirrorSelect.appendChild(opt);
+        });
+        mirrorSelect.onchange = () => {
+            const m = sortedMirrors.find(x => x.index == mirrorSelect.value);
+            if (m) loadMirrorPlayer(m, detailedVideo.title);
+        };
+        const switchBtn = document.getElementById('btn-switch-next-mirror');
+        if (switchBtn) {
+            switchBtn.onclick = (e) => {
+                e.preventDefault();
+                switchToNextWorkingMirror('User clicked switch button');
+            };
+        }
+        loadMirrorPlayer(sortedMirrors[0], detailedVideo.title);
+    } else {
+        mirrorSelect.innerHTML = '<option>No mirrors found</option>';
+        playerContainer.innerHTML = `<div class="player-placeholder"><p style="color: var(--danger)">No mirrors available for this episode.</p></div>`;
+    }
+
+    // Sidebar ascending episodes (1, 2, 3, 4...)
+    renderAnimeSidebarList(seriesSlug, seriesData.series, seriesData.thumbnail, episodes, detailedVideo.epNum);
+
+    // Wire Prev / List / Next buttons
+    const epPrevBtn = document.getElementById('ep-prev-btn');
+    const epListBtn = document.getElementById('ep-list-btn');
+    const epNextBtn = document.getElementById('ep-next-btn');
+    if (epPrevBtn && epListBtn && epNextBtn) {
+        const newPrev = epPrevBtn.cloneNode(true);
+        const newNext = epNextBtn.cloneNode(true);
+        const newList = epListBtn.cloneNode(true);
+        epPrevBtn.parentNode.replaceChild(newPrev, epPrevBtn);
+        epNextBtn.parentNode.replaceChild(newNext, epNextBtn);
+        epListBtn.parentNode.replaceChild(newList, epListBtn);
+
+        const curIdx = episodes.findIndex(e => Number(e.epNum) === Number(detailedVideo.epNum));
+        const nextEp = curIdx >= 0 ? episodes[curIdx + 1] : null;
+        const prevEp = curIdx > 0 ? episodes[curIdx - 1] : null;
+        newNext.disabled = !nextEp;
+        newPrev.disabled = !prevEp;
+        if (nextEp) newNext.onclick = () => { window.location.hash = `#watch?anime=${encodeURIComponent(seriesSlug)}&ep=${nextEp.epNum}`; };
+        if (prevEp) newPrev.onclick = () => { window.location.hash = `#watch?anime=${encodeURIComponent(seriesSlug)}&ep=${prevEp.epNum}`; };
+        newList.onclick = () => {
+            const sb = document.querySelector('.watch-sidebar');
+            if (sb) sb.scrollIntoView({ behavior: 'smooth' });
+        };
+    }
+
+    if (detailedVideo.link) {
+        markEpisodeWatched(detailedVideo.link);
+        updateFavoriteButtonState(detailedVideo.link);
+        loadCommentsForEpisode(detailedVideo.link);
+    }
+}
+
+function renderAnimeSidebarList(seriesSlug, seriesTitle, seriesThumb, episodes, currentEpNum) {
+    if (!sidebarList) return;
+    sidebarList.innerHTML = '';
+    const sidebarHeading = document.querySelector('.watch-sidebar .sidebar-heading');
+    if (sidebarHeading) sidebarHeading.textContent = `${seriesTitle} Episodes`;
+
+    const pag = document.getElementById('sidebar-pagination');
+    if (pag) pag.innerHTML = '';
+
+    episodes.forEach(ep => {
+        const isCurrent = Number(ep.epNum) === Number(currentEpNum);
+        const item = document.createElement('div');
+        item.className = `sidebar-item ${isCurrent ? 'playing' : ''}`;
+        const sanitizedTitle = sanitizeTitle(decodeHTMLEntities(ep.title || `${seriesTitle} Episode ${ep.epNum}`));
+        item.innerHTML = `
+            <div class="sidebar-item-thumb">
+                <img src="${ep.thumbnail || seriesThumb || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}">
+            </div>
+            <div class="sidebar-item-details">
+                <h4 class="sidebar-item-title" style="${isCurrent ? 'color: var(--accent-blue)' : ''}">${sanitizedTitle}</h4>
+                <span class="sidebar-item-date">${formatDate(ep.pubDate)}</span>
+            </div>
+        `;
+        item.addEventListener('click', () => {
+            window.location.hash = `#watch?anime=${encodeURIComponent(seriesSlug)}&ep=${ep.epNum}`;
+        });
+        sidebarList.appendChild(item);
+    });
 }

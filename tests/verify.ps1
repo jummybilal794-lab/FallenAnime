@@ -34,7 +34,7 @@ Assert-True ($appJs -match "return 'no-referrer'") "app.js sets referrerpolicy='
 Assert-True ($appJs -match 'function isDeadMirrorHost') "app.js filters dead mirror hosts (fembed, sbbrisk)"
 
 Write-Host "`n=== 3. Checking PowerShell Script Syntax (AST Parse) ==="
-foreach ($scriptName in @('sync-videos.ps1', 'sync-and-push.ps1', 'generate-sitemap.ps1')) {
+foreach ($scriptName in @('sync-videos.ps1', 'sync-anime.ps1', 'sync-and-push.ps1', 'generate-sitemap.ps1')) {
     $scriptPath = Join-Path $repoRoot $scriptName
     $tokens = $null
     $parseErrors = $null
@@ -99,6 +99,27 @@ foreach ($item in $catalog) {
 }
 Assert-True ($missingThumbRefs -eq 0) "Every catalog.json entry resolves to an existing local thumbnail exact case (missing=$missingThumbRefs)"
 Assert-True ($missingEpJsons -eq 0) "Every catalog.json entry has a matching episodes/*.json file exact case (missing=$missingEpJsons)"
+
+$animeCatPath = Join-Path $repoRoot 'anime\catalog.json'
+if (Test-Path $animeCatPath) {
+    $animeCat = Get-Content -Raw -Path $animeCatPath -Encoding utf8 | ConvertFrom-Json
+    if ($animeCat -isnot [System.Array]) { $animeCat = @($animeCat) }
+    Assert-True ($animeCat.Count -gt 0) "anime/catalog.json parses cleanly with $($animeCat.Count) episodes"
+    $animeSeriesDir = Join-Path $repoRoot 'anime\series'
+    $exactAnimeSeriesSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+    if (Test-Path $animeSeriesDir) {
+        foreach ($sf in [System.IO.Directory]::GetFiles($animeSeriesDir)) {
+            [void]$exactAnimeSeriesSet.Add([System.IO.Path]::GetFileName($sf))
+        }
+    }
+    $missingAnimeSeries = 0
+    foreach ($a in $animeCat) {
+        if (-not $a.seriesSlug -or -not $exactAnimeSeriesSet.Contains("$($a.seriesSlug).json")) {
+            $missingAnimeSeries++
+        }
+    }
+    Assert-True ($missingAnimeSeries -eq 0) "Every anime/catalog.json entry resolves to an existing anime/series/*.json exact case (missing=$missingAnimeSeries)"
+}
 
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="
 if ($appJs -match "DAILYMOTION_PLAYER_ID\s*=\s*'([^']+)'") {
