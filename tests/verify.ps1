@@ -100,12 +100,12 @@ foreach ($item in $catalog) {
 Assert-True ($missingThumbRefs -eq 0) "Every catalog.json entry resolves to an existing local thumbnail exact case (missing=$missingThumbRefs)"
 Assert-True ($missingEpJsons -eq 0) "Every catalog.json entry has a matching episodes/*.json file exact case (missing=$missingEpJsons)"
 
-$animeCatPath = Join-Path $repoRoot 'anime\catalog.json'
+$animeCatPath = [System.IO.Path]::Combine($repoRoot, 'anime', 'catalog.json')
 if (Test-Path $animeCatPath) {
     $animeCat = Get-Content -Raw -Path $animeCatPath -Encoding utf8 | ConvertFrom-Json
     if ($animeCat -isnot [System.Array]) { $animeCat = @($animeCat) }
     Assert-True ($animeCat.Count -gt 0) "anime/catalog.json parses cleanly with $($animeCat.Count) episodes"
-    $animeSeriesDir = Join-Path $repoRoot 'anime\series'
+    $animeSeriesDir = [System.IO.Path]::Combine($repoRoot, 'anime', 'series')
     $exactAnimeSeriesSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
     if (Test-Path $animeSeriesDir) {
         foreach ($sf in [System.IO.Directory]::GetFiles($animeSeriesDir)) {
@@ -124,12 +124,23 @@ if (Test-Path $animeCatPath) {
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="
 if ($appJs -match "DAILYMOTION_PLAYER_ID\s*=\s*'([^']+)'") {
     $playerId = $Matches[1]
-    try {
-        $dmResp = Invoke-WebRequest -Uri "https://geo.dailymotion.com/player/$playerId.html?video=k2Cb4BheSLUiqqyR2Ix" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36' }
-        Assert-True ($dmResp.StatusCode -eq 200) "Active Dailymotion player '$playerId' returned HTTP $($dmResp.StatusCode) (expected 200)"
-    } catch {
-        Assert-True $false "Active Dailymotion player '$playerId' request failed: $($_.Exception.Message)"
+    $dmOk = $false
+    $dmMsg = ''
+    for ($try = 1; $try -le 3; $try++) {
+        try {
+            $dmResp = Invoke-WebRequest -Uri "https://geo.dailymotion.com/player/$playerId.html?video=k2Cb4BheSLUiqqyR2Ix" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36' }
+            if ($dmResp.StatusCode -eq 200) {
+                $dmOk = $true
+                $dmMsg = "HTTP 200"
+                break
+            }
+            $dmMsg = "HTTP $($dmResp.StatusCode)"
+        } catch {
+            $dmMsg = $_.Exception.Message
+            Start-Sleep -Seconds 2
+        }
     }
+    Assert-True $dmOk "Active Dailymotion player '$playerId' reachability check ($dmMsg)"
 } else {
     Assert-True $false "Could not locate DAILYMOTION_PLAYER_ID in app.js"
 }

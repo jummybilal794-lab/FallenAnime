@@ -2330,7 +2330,7 @@ function populateDrawerAccordions() {
             closeDrawer();
             currentView = 'episodes';
             if (sortContainer) sortContainer.style.display = 'none';
-            if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
+            catalogHeading.textContent = 'Latest Release';
             // Set search bar to this series name and filter
             searchInput.value = series;
             activeFilter = 'All';
@@ -2677,7 +2677,7 @@ function setupEventListeners() {
         e.preventDefault();
         currentView = 'episodes';
         if (sortContainer) sortContainer.style.display = 'none';
-        if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
+        catalogHeading.textContent = 'Latest Release';
         searchInput.value = '';
         activeFilter = 'All';
         activeScheduleDay = null;
@@ -2721,7 +2721,7 @@ function setupEventListeners() {
                 if (sortContainer) sortContainer.style.display = 'none';
             } else {
                 syncActiveNavState('All');
-                if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
+                catalogHeading.textContent = 'Latest Release';
                 if (sortContainer) sortContainer.style.display = 'none';
             }
             applyFiltersAndSearch();
@@ -3350,7 +3350,7 @@ function initAuth() {
             e.preventDefault();
             currentView = 'episodes';
             if (sortContainer) sortContainer.style.display = 'none';
-            if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
+            catalogHeading.textContent = 'Latest Release';
             syncActiveNavState('All');
             activeNavFilter = 'All';
             applyFiltersAndSearch();
