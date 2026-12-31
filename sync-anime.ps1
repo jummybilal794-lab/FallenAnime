@@ -1,6 +1,9 @@
 param(
     [int]$Limit = 80,
-    [int]$MaxPagesPerSource = 3
+    [int]$MaxPagesPerSource = 3,
+    [switch]$SyncCompleted,
+    [int]$CompletedSeriesLimit = 5,
+    [int]$SeriesEpLimit = 30
 )
 
 $ErrorActionPreference = 'Continue'
@@ -439,6 +442,136 @@ foreach ($src in $sources) {
     }
 }
 
+
+# Optional: pull completed anime series / finished seasons from popular completed archive
+if ($SyncCompleted -and $CompletedSeriesLimit -gt 0) {
+    Log-Anime "Scanning completed anime archives (limit: $CompletedSeriesLimit series)..."
+    $completedAddedSeries = 0
+    $archivePages = @()
+    for ($ap = 1; $ap -le 30; $ap++) {
+        $archivePages += "https://animenosub.to/anime/?status=completed&order=popular&page=$ap"
+        $archivePages += "https://anitaku.io/series/?status=completed&order=popular&page=$ap"
+    }
+    foreach ($archUrl in $archivePages) {
+        if ($completedAddedSeries -ge $CompletedSeriesLimit) { break }
+        $archHtml = Fetch-PageHtml $archUrl
+        if (-not $archHtml) { continue }
+        $sMatches = [regex]::Matches($archHtml, 'href="(https://(?:animenosub\.to/anime|anitaku\.io/series)/[^"/?]+/)"')
+        $sUrls = @($sMatches | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch '/(anime|series|feed|list-mode)/$' } | Select-Object -Unique)
+
+        foreach ($sPageUrl in $sUrls) {
+            if ($completedAddedSeries -ge $CompletedSeriesLimit) { break }
+            $rawSeg = ($sPageUrl.TrimEnd('/') -split '/')[-1]
+            $slugGuess = Get-AnimeSeriesSlug $rawSeg
+            $sFile = Join-Path $seriesDir "$slugGuess.json"
+            if (Test-Path $sFile) {
+                try {
+                    $chk = Get-Content -Raw $sFile -Encoding utf8 | ConvertFrom-Json
+                    if (@($chk.episodes).Count -ge 6 -and $chk.status -eq 'Completed') { continue }
+                } catch {}
+            }
+
+            $sHtml = Fetch-PageHtml $sPageUrl
+            if (-not $sHtml) { continue }
+            $epUrls = @([regex]::Matches($sHtml, 'href="(https://(?:animenosub\.to|anitaku\.io)/[^"]*episode-\d+[^"]*)"') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique | Select-Object -First $SeriesEpLimit)
+            if ($epUrls.Count -eq 0) { continue }
+
+            $sName = $rawSeg -replace '-', ' '
+            if ($sHtml -match '<h1[^>]*class="[^"]*entry-title[^"]*"[^>]*>(.*?)</h1>') {
+                $sName = Normalize-PlainText $Matches[1]
+            }
+            $sSlug = Get-AnimeSeriesSlug $sName
+            $sObj = Load-SeriesFile $sSlug $sName
+            if ($sObj.PSObject.Properties['status']) { $sObj.status = 'Completed' } else { $sObj | Add-Member -NotePropertyName status -NotePropertyValue 'Completed' -Force }
+
+            if ($sHtml -match '<meta property="og:image" content="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
+                $sObj.thumbnail = $Matches[1].Trim()
+            } elseif ($sHtml -match '(?s)<div class="thumb">.*?<img[^>]+(?:data-lazy-src|data-src|src)="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
+                $sObj.thumbnail = $Matches[1].Trim()
+            }
+            if ($sHtml -match '(?s)<div class="genxed">(.*?)</div>') {
+                $gList = New-Object System.Collections.ArrayList
+                [void]$gList.Add('Anime')
+                foreach ($gm in [regex]::Matches($Matches[1], '>([^<]+)</a>')) {
+                    $gn = Normalize-PlainText $gm.Groups[1].Value
+                    if ($gn -and $gList -notcontains $gn) { [void]$gList.Add($gn) }
+                }
+                $sObj.categories = @($gList)
+            }
+            if ($sHtml -match '<meta property="og:description" content="([^"]+)"') {
+                $sObj.description = Normalize-PlainText $Matches[1]
+            }
+
+            $srcName = if ($sPageUrl -like '*anitaku*') { 'anitaku' } else { 'animenosub' }
+            $defLbl = if ($srcName -eq 'anitaku') { 'Anitaku HD (Sub)' } else { 'SUB - Server 1' }
+            $addedForSeries = 0
+            foreach ($epLink in $epUrls) {
+                if ($existingLinks.ContainsKey($epLink)) { continue }
+                $epHtml = Fetch-PageHtml $epLink
+                if (-not $epHtml) { continue }
+                $rawMirrors = Extract-WordPressMirrors $epHtml $defLbl
+                $mList = New-Object System.Collections.ArrayList
+                if ($rawMirrors) {
+                    foreach ($rm in @($rawMirrors)) {
+                        if ($rm -and $rm.embedUrl) { [void]$mList.Add($rm) }
+                    }
+                }
+                if ($mList.Count -eq 0) { continue }
+
+                $epTitle = "$sName Episode"
+                if ($epHtml -match '<h1[^>]*class="[^"]*entry-title[^"]*"[^>]*>(.*?)</h1>') {
+                    $epTitle = Normalize-PlainText $Matches[1]
+                }
+                $epInfo = Get-AnimeSeriesAndEp $epTitle $epLink
+                $epThumb = $sObj.thumbnail
+                if ($epHtml -match '<meta property="og:image" content="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
+                    $epThumb = $Matches[1].Trim()
+                }
+                $pubDate = (Get-Date).ToString('R')
+                if ($epHtml -match '"datePublished":"([^"]+)"') {
+                    try { $pubDate = ([datetime]$Matches[1]).ToString('R') } catch {}
+                }
+
+                $sObj.updatedAt = $pubDate
+                [void]$sObj.episodes.Add([PSCustomObject]@{
+                    title     = $epInfo.cleanTitle
+                    epNum     = $epInfo.epNum
+                    link      = $epLink
+                    pubDate   = $pubDate
+                    thumbnail = $epThumb
+                    source    = $srcName
+                    mirrors   = @($mList)
+                })
+                $existingLinks[$epLink] = $true
+                [void]$existingCatalog.Add([PSCustomObject]@{
+                    title       = $epInfo.cleanTitle
+                    series      = $sObj.series
+                    seriesSlug  = $sSlug
+                    epNum       = $epInfo.epNum
+                    link        = $epLink
+                    pubDate     = $pubDate
+                    categories  = $sObj.categories
+                    thumbnail   = $(if ($epThumb) { $epThumb } else { $sObj.thumbnail })
+                    source      = $srcName
+                    status      = 'Completed'
+                    mirrorCount = $mList.Count
+                })
+                $addedForSeries++
+                $newCatalogCount++
+            }
+
+            if ($addedForSeries -gt 0) {
+                $sortedEps = @($sObj.episodes | Sort-Object @{ Expression = { [double]$_.epNum }; Ascending = $true })
+                $epArrayList = New-Object System.Collections.ArrayList
+                foreach ($se in $sortedEps) { [void]$epArrayList.Add($se) }
+                $sObj.episodes = $epArrayList
+                $dirtySeries[$sSlug] = $true
+                $completedAddedSeries++
+                Log-Anime "  [COMPLETED #$completedAddedSeries] $($sObj.series) -> +$addedForSeries eps"
+            }
+        }
+    }
+}
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
 # Write updated series JSON files
@@ -451,6 +584,7 @@ foreach ($slugKey in $dirtySeries.Keys) {
         thumbnail   = $sObj.thumbnail
         categories  = $sObj.categories
         description = $sObj.description
+        status      = $(if ($sObj.status) { $sObj.status } else { 'Ongoing' })
         updatedAt   = $sObj.updatedAt
         episodes    = @($sObj.episodes)
     }
