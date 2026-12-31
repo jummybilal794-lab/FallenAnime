@@ -1,55 +1,36 @@
-﻿[19:22:04] ==========================================
-[19:22:04] Starting Video Sync: 12/31/2026 19:22:04
-[19:22:04] Mode: Incremental Sync (RSS)
-[19:22:04] ==========================================
-[19:22:05] Loaded 12013 existing videos from local database.
-[19:22:14] [Animexin] Scanning recent release pages 1 to 10...
-[19:22:14] [Animexin] Fetching release page 1 from: https://animexin.dev/
-[19:22:16] [Animexin] Found 29 episode links on page 1.
-[19:22:16] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
-[19:22:17] [Animexin] Found 23 episode links on page 2.
-[19:22:17] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
-[19:22:18] [Animexin] Found 16 episode links on page 3.
-[19:22:18] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
-[19:22:20] [Animexin] Found 15 episode links on page 4.
-[19:22:20] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
-[19:22:23] [Animexin] Found 14 episode links on page 5.
-[19:22:23] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
-[19:22:24] [Animexin] Found 16 episode links on page 6.
-[19:22:24] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
-[19:22:26] [Animexin] Found 15 episode links on page 7.
-[19:22:26] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
-[19:22:28] [Animexin] Found 13 episode links on page 8.
-[19:22:28] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
-[19:22:30] [Animexin] Found 12 episode links on page 9.
-[19:22:30] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
-[19:22:32] [Animexin] Found 15 episode links on page 10.
-[19:22:32] [Animexin] Checking active series episodic lists for any missing intermediate releases...
-[19:22:39] [Animexin] Discovered 6 missing episode(s) from series list of: https://animexin.dev/perfect-world-wanmei-shijie-episode-288-indonesia-english-sub/
-[19:22:45] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-25-end-indonesia-english-sub/
-[19:22:49] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-191-indonesia-english-sub/
-[19:22:57] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-48-256-indonesia-english-sub/
-[19:23:04] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-670-indonesia-english-sub/
-[19:23:10] Found 7 new episodes to scrape.
-[19:23:12] [Error] Failed to scrape page https://animexin.dev/perfect-world-wanmei-shijie-information/: The remote server returned an error: (404) Not Found.
-[19:23:15] [2/7] Scraping: Perfect World [Wanmei Shijie] Episode 284 Indonesia, English Sub
-[19:23:15] URL: https://animexin.dev/perfect-world-wanmei-shijie-episode-284-indonesia-english-sub/
-[19:23:15] Success: Scraped 16 mirrors and 6 download links.
-[19:23:18] [3/7] Scraping: Perfect World [Wanmei Shijie] Episode 283 Indonesia, English Sub
-[19:23:18] URL: https://animexin.dev/perfect-world-wanmei-shijie-episode-283-indonesia-english-sub/
-[19:23:18] Success: Scraped 15 mirrors and 6 download links.
-[19:23:20] [4/7] Scraping: Perfect World [Wanmei Shijie] Episode 282 Indonesia, English Sub
-[19:23:20] URL: https://animexin.dev/perfect-world-wanmei-shijie-episode-282-indonesia-english-sub/
-[19:23:20] Success: Scraped 16 mirrors and 6 download links.
-[19:23:23] [5/7] Scraping: Perfect World [Wanmei Shijie] Episode 281 Indonesia, English Sub
-[19:23:23] URL: https://animexin.dev/perfect-world-wanmei-shijie-episode-281-indonesia-english-sub/
-[19:23:23] Success: Scraped 14 mirrors and 6 download links.
-[19:23:26] [6/7] Scraping: Perfect World [Wanmei Shijie] Episode 280 Indonesia, English Sub
-[19:23:26] URL: https://animexin.dev/perfect-world-wanmei-shijie-episode-280-indonesia-english-sub/
-[19:23:26] Success: Scraped 16 mirrors and 6 download links.
-[19:23:28] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
-[19:23:33] Checkpoint: Saved 5 new items to videos.json (Total database: 12018 items).
-[19:23:34] Checkpoint: Generated and saved catalog.json (Size: 3969 KB).
-[19:23:34] ==========================================
-[19:23:34] Sync Completed: 12/31/2026 19:23:34
-[19:23:34] ==========================================
+﻿[20:22:06] ==========================================
+[20:22:06] Starting Video Sync: 12/31/2026 20:22:06
+[20:22:06] Mode: Incremental Sync (RSS)
+[20:22:06] ==========================================
+[20:22:07] Loaded 12018 existing videos from local database.
+[20:22:17] [Animexin] Scanning recent release pages 1 to 10...
+[20:22:17] [Animexin] Fetching release page 1 from: https://animexin.dev/
+[20:22:19] [Animexin] Found 32 episode links on page 1.
+[20:22:19] [Animexin] Fetching release page 2 from: https://animexin.dev/page/2/
+[20:22:20] [Animexin] Found 21 episode links on page 2.
+[20:22:20] [Animexin] Fetching release page 3 from: https://animexin.dev/page/3/
+[20:22:21] [Animexin] Found 18 episode links on page 3.
+[20:22:21] [Animexin] Fetching release page 4 from: https://animexin.dev/page/4/
+[20:22:22] [Animexin] Found 13 episode links on page 4.
+[20:22:22] [Animexin] Fetching release page 5 from: https://animexin.dev/page/5/
+[20:22:23] [Animexin] Found 13 episode links on page 5.
+[20:22:23] [Animexin] Fetching release page 6 from: https://animexin.dev/page/6/
+[20:22:25] [Animexin] Found 13 episode links on page 6.
+[20:22:25] [Animexin] Fetching release page 7 from: https://animexin.dev/page/7/
+[20:22:28] [Animexin] Found 16 episode links on page 7.
+[20:22:28] [Animexin] Fetching release page 8 from: https://animexin.dev/page/8/
+[20:22:30] [Animexin] Found 14 episode links on page 8.
+[20:22:30] [Animexin] Fetching release page 9 from: https://animexin.dev/page/9/
+[20:22:31] [Animexin] Found 13 episode links on page 9.
+[20:22:31] [Animexin] Fetching release page 10 from: https://animexin.dev/page/10/
+[20:22:33] [Animexin] Found 11 episode links on page 10.
+[20:22:33] [Animexin] Checking active series episodic lists for any missing intermediate releases...
+[20:22:42] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/oriental-martial-academy-episode-25-end-indonesia-english-sub/
+[20:22:45] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/yi-nian-yong-heng-a-will-eternal-episode-191-indonesia-english-sub/
+[20:22:52] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/swallowed-star-season-5-episode-48-256-indonesia-english-sub/
+[20:22:56] [Animexin] Discovered 1 missing episode(s) from series list of: https://animexin.dev/supreme-god-emperor-episode-670-indonesia-english-sub/
+[20:23:00] Found 1 new episodes to scrape.
+[20:23:01] Skipping duplicate episode by title key: Yi Nian Yong Heng [A Will Eternal] Episode 54 Subtitle
+[20:23:01] ==========================================
+[20:23:01] Sync Completed: 12/31/2026 20:23:01
+[20:23:01] ==========================================
