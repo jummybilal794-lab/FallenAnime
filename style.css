@@ -2753,3 +2753,365 @@ a {
     border: 1px solid rgba(255, 255, 255, 0.22);
     color: #e2e8f0 !important;
 }
+
+
+/* ============================================================
+   Dynamic Dual-Aura Theme Overhaul (Crimson Donghua + Violet Anime)
+   ============================================================ */
+@keyframes auroraFloat {
+    0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0.72; }
+    50%  { transform: translate3d(3%, -2%, 0) scale(1.06); opacity: 0.95; }
+    100% { transform: translate3d(-2%, 2%, 0) scale(1); opacity: 0.75; }
+}
+
+@keyframes sheenSweep {
+    0%   { transform: translateX(-120%) skewX(-20deg); }
+    100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+body {
+    position: relative;
+    background-color: #070509;
+}
+
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: -15% -10%;
+    pointer-events: none;
+    z-index: -1;
+}
+
+body::before {
+    background:
+        radial-gradient(50% 45% at 15% 10%, rgba(225, 15, 28, 0.14), transparent 65%),
+        radial-gradient(45% 45% at 85% 18%, rgba(124, 58, 237, 0.14), transparent 65%),
+        radial-gradient(45% 45% at 50% 90%, rgba(255, 91, 58, 0.08), transparent 70%);
+    animation: auroraFloat 16s ease-in-out infinite alternate;
+}
+
+/* Header Dual Accent Glow & Active Nav Underline */
+.header {
+    background: rgba(9, 6, 10, 0.82);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.header::after {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(225, 15, 28, 0.75) 25%, rgba(255, 91, 58, 0.75) 50%, rgba(124, 58, 237, 0.8) 75%, transparent);
+}
+
+.nav-link {
+    position: relative;
+    border: 1px solid transparent;
+}
+
+.nav-link.active {
+    background: rgba(225, 15, 28, 0.14);
+    border-color: rgba(225, 15, 28, 0.38);
+    box-shadow: 0 0 18px rgba(225, 15, 28, 0.2);
+}
+
+#nav-anime.active {
+    background: rgba(124, 58, 237, 0.2);
+    border-color: rgba(139, 92, 246, 0.45);
+    box-shadow: 0 0 18px rgba(124, 58, 237, 0.28);
+}
+
+/* Dynamic Hero Spotlight Showcase */
+.hero-spotlight {
+    margin-bottom: 2rem;
+    animation: fadeIn 0.55s ease-out;
+}
+
+.hero-card {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #100b13;
+    min-height: 290px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85), 0 0 40px -15px rgba(225, 15, 28, 0.35);
+    transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+.hero-card.is-anime {
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85), 0 0 45px -15px rgba(124, 58, 237, 0.42);
+    border-color: rgba(139, 92, 246, 0.3);
+}
+
+.hero-backdrop {
+    position: absolute;
+    inset: -20px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(26px) brightness(0.45) saturate(1.3);
+    transform: scale(1.08);
+    transition: background-image 0.5s ease;
+}
+
+.hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(95deg, rgba(8, 6, 11, 0.96) 18%, rgba(8, 6, 11, 0.78) 58%, rgba(8, 6, 11, 0.42) 100%);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2rem 2.4rem 2.5rem;
+}
+
+.hero-info {
+    flex: 1;
+    max-width: 720px;
+}
+
+.hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.34rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 0.9rem;
+}
+
+.hero-pill.donghua {
+    background: rgba(225, 15, 28, 0.2);
+    border: 1px solid rgba(255, 91, 58, 0.5);
+    color: #ffd3cb;
+}
+
+.hero-pill.anime {
+    background: rgba(124, 58, 237, 0.25);
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    color: #ede9fe;
+}
+
+.hero-title {
+    font-size: clamp(1.45rem, 2.6vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1.18;
+    margin-bottom: 0.95rem;
+    color: #ffffff;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hero-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-bottom: 1.3rem;
+}
+
+.hero-meta-chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    padding: 0.32rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e9e2e0;
+}
+
+.hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.hero-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, #e10f1c, #ff5b3a);
+    color: #ffffff;
+    padding: 0.72rem 1.55rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    box-shadow: 0 8px 25px rgba(225, 15, 28, 0.5);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.hero-card.is-anime .hero-play-btn {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    box-shadow: 0 8px 25px rgba(124, 58, 237, 0.5);
+}
+
+.hero-play-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    filter: brightness(1.1);
+}
+
+.hero-next-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #f4ece9;
+    padding: 0.68rem 1.2rem;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.hero-next-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.hero-poster-wrap {
+    flex: 0 0 165px;
+    aspect-ratio: 3/4;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+    transform: rotate(1.5deg);
+    transition: transform 0.4s ease;
+}
+
+.hero-card:hover .hero-poster-wrap {
+    transform: rotate(0deg) scale(1.04);
+}
+
+.hero-poster-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-dots {
+    position: absolute;
+    bottom: 14px;
+    left: 2.4rem;
+    z-index: 3;
+    display: flex;
+    gap: 8px;
+}
+
+.hero-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 0;
+}
+
+.hero-dot.active {
+    width: 24px;
+    background: #ffffff;
+}
+
+/* Schedule Pills Glass Upgrade */
+.schedule-btn {
+    background: rgba(22, 16, 20, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+
+.schedule-btn:hover,
+.schedule-btn.active {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(225, 15, 28, 0.4);
+}
+
+/* Card Vignette, Gloss Sheen, & Dual-Theme Hover Glow */
+.popular-card,
+.video-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(24, 17, 22, 0.92), rgba(14, 10, 14, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.popular-card .card-thumb-wrapper::after,
+.video-card .card-thumb-wrapper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8, 6, 10, 0.85) 0%, rgba(8, 6, 10, 0.15) 45%, transparent 100%);
+    pointer-events: none;
+}
+
+.popular-card:hover,
+.video-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(255, 91, 58, 0.45);
+    box-shadow: 0 18px 36px -12px rgba(225, 15, 28, 0.45);
+}
+
+.video-card.anime-card:hover,
+.popular-anime-section .popular-card:hover {
+    border-color: rgba(139, 92, 246, 0.55);
+    box-shadow: 0 18px 36px -12px rgba(124, 58, 237, 0.5);
+}
+
+.card-badge-top-left,
+.card-badge-bottom-left,
+.card-badge-bottom-right {
+    z-index: 2;
+    backdrop-filter: blur(6px);
+}
+
+.card-badge-bottom-left {
+    bottom: 8px;
+    left: 8px;
+    border-radius: 6px;
+    background: rgba(0, 200, 83, 0.9);
+}
+
+.card-badge-bottom-right {
+    bottom: 8px;
+    right: 8px;
+    border-radius: 6px;
+    background: rgba(255, 145, 0, 0.92);
+}
+
+/* Theater Ambient Aura Around Video Player */
+.player-wrapper {
+    box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.85), 0 0 45px -18px rgba(225, 15, 28, 0.42), 0 0 55px -20px rgba(124, 58, 237, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 768px) {
+    .hero-content {
+        flex-direction: column-reverse;
+        padding: 1.4rem 1.25rem 2.2rem;
+        gap: 1.2rem;
+        text-align: center;
+    }
+    .hero-meta-row,
+    .hero-actions {
+        justify-content: center;
+    }
+    .hero-poster-wrap {
+        flex: 0 0 auto;
+        width: 120px;
+    }
+    .hero-dots {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+}

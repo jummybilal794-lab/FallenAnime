@@ -128,6 +128,7 @@ const popularSection = document.getElementById('popular-section');
 const popularCarousel = document.getElementById('popular-carousel');
 const popularAnimeSection = document.getElementById('popular-anime-section');
 const popularAnimeCarousel = document.getElementById('popular-anime-carousel');
+const heroSpotlight = document.getElementById('hero-spotlight');
 const btnExploreAnime = document.getElementById('btn-explore-anime');
 
 const dbCount = document.getElementById('db-count');
@@ -532,6 +533,7 @@ async function loadDatabase() {
 
         // Render Popular Today carousel
         renderPopularCarousel();
+        renderHeroSpotlight();
 
         // Setup daily schedule buttons
         setupScheduleButtons();
@@ -574,6 +576,7 @@ async function loadDatabaseFallback() {
         allVideos.sort((a, b) => b._timestamp - a._timestamp);
         dbCount.textContent = `${allVideos.length} Synced Videos`;
         renderPopularCarousel();
+        renderHeroSpotlight();
         setupScheduleButtons();
         generateFilterTags();
         populateDrawerAccordions();
@@ -1205,6 +1208,7 @@ function showWatchView(index, scroll = true) {
     scheduleSection.style.display = 'none';
     popularSection.style.display = 'none';
     if (popularAnimeSection) popularAnimeSection.style.display = 'none';
+    if (heroSpotlight) heroSpotlight.style.display = 'none';
     
     // Scroll to player smooth if requested
     if (scroll) {
@@ -1620,6 +1624,7 @@ function hideWatchView() {
     scheduleSection.style.display = 'block';
     popularSection.style.display = 'block';
     if (popularAnimeSection && allAnimeVideos.length > 0) popularAnimeSection.style.display = 'block';
+    if (heroSpotlight && heroSpotlight.dataset.ready === '1') heroSpotlight.style.display = 'block';
 
     // Reset SEO Metadata to default
     document.title = 'FallenAnime';
@@ -4273,6 +4278,7 @@ async function loadAnimeDatabase() {
         }
 
         renderPopularAnimeCarousel();
+        renderHeroSpotlight();
 
         // Refresh active view if user clicked Anime, Favorites/History, or typed a search query
         if (activeSourceFilter !== 'donghua' || (searchInput && searchInput.value.trim()) || activeNavFilter !== 'All') {
@@ -4351,6 +4357,7 @@ async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
         scheduleSection.style.display = 'none';
         popularSection.style.display = 'none';
         if (popularAnimeSection) popularAnimeSection.style.display = 'none';
+    if (heroSpotlight) heroSpotlight.style.display = 'none';
         if (playerContainer) {
             playerContainer.innerHTML = `<div class="player-placeholder"><p>Loading anime series &amp; multi-mirror players...</p></div>`;
         }
@@ -4398,6 +4405,7 @@ async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
     scheduleSection.style.display = 'none';
     popularSection.style.display = 'none';
     if (popularAnimeSection) popularAnimeSection.style.display = 'none';
+    if (heroSpotlight) heroSpotlight.style.display = 'none';
     catalogHeading.textContent = 'Browse More Episodes';
     if (scroll) watchSection.scrollIntoView({ behavior: 'smooth' });
 
@@ -4505,4 +4513,109 @@ function renderAnimeSidebarList(seriesSlug, seriesTitle, seriesThumb, episodes, 
         });
         sidebarList.appendChild(item);
     });
+}
+
+
+let heroSpotlightTimer = null;
+let heroSpotlightIdx = 0;
+
+function renderHeroSpotlight() {
+    if (!heroSpotlight) return;
+    const picks = [];
+
+    // Pick top featured Anime & Donghua releases with valid covers
+    const preferredAnime = ['black-clover-season-2', 'blue-box-season-2', 'dragon-ball-super-beerus', 'tokyo-revengers-war-of-the-three-titans-arc', 'psyren'];
+    for (const slug of preferredAnime) {
+        const hit = allAnimeVideos.find(v => v.seriesSlug === slug && v.thumbnail);
+        if (hit) picks.push(hit);
+        if (picks.length >= 3) break;
+    }
+
+    const preferredDonghua = ['swallowed star', 'battle through the heavens', 'against the gods', 'renegade immortal', 'shrouding the heavens'];
+    for (const kw of preferredDonghua) {
+        const hit = allVideos.find(v => v.title && v.title.toLowerCase().includes(kw) && v.thumbnail && !v.title.toLowerCase().includes('pv'));
+        if (hit) picks.push(hit);
+        if (picks.length >= 6) break;
+    }
+
+    if (picks.length === 0 && allVideos.length > 0) {
+        picks.push(allVideos[0]);
+    }
+    if (picks.length === 0) return;
+
+    heroSpotlight.dataset.ready = '1';
+    if (window.location.hash.startsWith('#watch')) {
+        heroSpotlight.style.display = 'none';
+        return;
+    }
+    heroSpotlight.style.display = 'block';
+
+    const drawSlide = (idx) => {
+        heroSpotlightIdx = ((idx % picks.length) + picks.length) % picks.length;
+        const item = picks[heroSpotlightIdx];
+        const isAnime = !!item._isAnime;
+        const titleClean = sanitizeTitle(item.title);
+        const typeLabel = isAnime
+            ? `ANIME FEATURED ${String.fromCharCode(0x2022)} ${item.mirrorCount || 6}+ HD MIRRORS`
+            : `DONGHUA FEATURED ${String.fromCharCode(0x2022)} DAILYMOTION HD`;
+        const epTag = isAnime && item.epNum ? `Episode ${item.epNum}` : (extractEpisodeText(item.title) || 'Latest');
+        const subTag = /\bdub\b/i.test(item.title || '') ? 'Sub & Dub' : 'Eng Sub';
+        const watchHash = getVideoHashUrl(item);
+
+        const dotsHtml = picks.map((_, i) =>
+            `<button type="button" class="hero-dot ${i === heroSpotlightIdx ? 'active' : ''}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`
+        ).join('');
+
+        heroSpotlight.innerHTML = `
+            <div class="hero-card ${isAnime ? 'is-anime' : 'is-donghua'}">
+                <div class="hero-backdrop" style="background-image: url('${item.thumbnail || 'logo.png'}');"></div>
+                <div class="hero-scrim"></div>
+                <div class="hero-content">
+                    <div class="hero-info">
+                        <span class="hero-pill ${isAnime ? 'anime' : 'donghua'}">${typeLabel}</span>
+                        <h1 class="hero-title">${titleClean}</h1>
+                        <div class="hero-meta-row">
+                            <span class="hero-meta-chip">${epTag}</span>
+                            <span class="hero-meta-chip">${subTag}</span>
+                            <span class="hero-meta-chip">Instant Auto-Failover</span>
+                        </div>
+                        <div class="hero-actions">
+                            <a href="${watchHash}" class="hero-play-btn">${String.fromCharCode(0x25B6)} Watch Now</a>
+                            <button type="button" class="hero-next-btn" id="hero-next-slide" aria-label="Next featured title">Next Spotlight &rarr;</button>
+                        </div>
+                    </div>
+                    <div class="hero-poster-wrap">
+                        <img src="${item.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}">
+                    </div>
+                </div>
+                <div class="hero-dots">${dotsHtml}</div>
+            </div>
+        `;
+
+        const nextBtn = heroSpotlight.querySelector('#hero-next-slide');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                drawSlide(heroSpotlightIdx + 1);
+                resetHeroTimer();
+            });
+        }
+        heroSpotlight.querySelectorAll('.hero-dot').forEach(btn => {
+            btn.addEventListener('click', () => {
+                drawSlide(parseInt(btn.dataset.slide, 10) || 0);
+                resetHeroTimer();
+            });
+        });
+    };
+
+    const resetHeroTimer = () => {
+        if (heroSpotlightTimer) clearInterval(heroSpotlightTimer);
+        heroSpotlightTimer = setInterval(() => {
+            if (!window.location.hash.startsWith('#watch') && heroSpotlight.style.display !== 'none') {
+                drawSlide(heroSpotlightIdx + 1);
+            }
+        }, 7000);
+    };
+
+    drawSlide(heroSpotlightIdx);
+    resetHeroTimer();
 }
