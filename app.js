@@ -767,9 +767,12 @@ function applyFiltersAndSearchAnime() {
             const decodedName = decodeHTMLEntities(sName).trim();
             if (decodedName.length > 0) {
                 const lowerName = decodedName.toLowerCase();
-                if (!seriesMap[lowerName]) {
-                    seriesMap[lowerName] = {
+                const groupKey = v._isAnime && v.seriesSlug ? v.seriesSlug : lowerName;
+                if (!seriesMap[groupKey]) {
+                    seriesMap[groupKey] = {
                         name: decodedName,
+                        seriesSlug: v.seriesSlug || '',
+                        _isAnime: !!v._isAnime,
                         thumbnail: v.thumbnail,
                         pubDate: v.pubDate,
                         _timestamp: v._timestamp,
@@ -778,12 +781,12 @@ function applyFiltersAndSearchAnime() {
                     };
                 }
                 // Keep the latest thumbnail and pubDate
-                if (v._timestamp > seriesMap[lowerName]._timestamp) {
-                    seriesMap[lowerName].thumbnail = v.thumbnail;
-                    seriesMap[lowerName].pubDate = v.pubDate;
-                    seriesMap[lowerName]._timestamp = v._timestamp;
+                if (v._timestamp > seriesMap[groupKey]._timestamp) {
+                    if (v.thumbnail) seriesMap[groupKey].thumbnail = v.thumbnail;
+                    seriesMap[groupKey].pubDate = v.pubDate;
+                    seriesMap[groupKey]._timestamp = v._timestamp;
                 }
-                seriesMap[lowerName].episodes.push(v);
+                seriesMap[groupKey].episodes.push(v);
             }
         }
     });
@@ -983,23 +986,27 @@ function renderCatalogGridAnime() {
         // Find the maximum episode number in this series
         let maxEpNum = 0;
         series.episodes.forEach(e => {
-            const num = getEpisodeNumber(e.title);
+            const num = e._isAnime ? (e.epNum || 0) : getEpisodeNumber(e.title);
             if (num > maxEpNum) maxEpNum = num;
         });
-        const epText = maxEpNum > 0 ? `Ep ${maxEpNum}` : 'Latest';
+        const epCount = series.episodes ? series.episodes.length : 0;
+        const epText = epCount > 1 ? `${epCount} Episodes` : (maxEpNum > 0 ? `Ep ${maxEpNum}` : 'Latest');
+        const seriesBadge = series._isAnime
+            ? '<span class="card-badge-top-left card-badge-anime">ANIME SERIES</span>'
+            : '<span class="card-badge-top-left">Series</span>';
         
         const formattedDate = formatDate(series.pubDate);
         const titleClean = series.name;
         
         const card = document.createElement('div');
-        card.className = 'video-card anime-series-card';
+        card.className = series._isAnime ? 'video-card anime-series-card anime-card' : 'video-card anime-series-card';
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${series.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
-                <span class="card-badge-top-left">Series</span>
+                ${seriesBadge}
                 <span class="card-badge-bottom-left">${epText}</span>
-                <span class="card-badge-bottom-right">Sub</span>
+                <span class="card-badge-bottom-right">Sub &amp; HD</span>
             </div>
             <div class="card-details">
                 <h3 class="card-title">${titleClean}</h3>
@@ -1010,14 +1017,18 @@ function renderCatalogGridAnime() {
         `;
         
         card.addEventListener('click', () => {
+            if (series._isAnime && series.seriesSlug) {
+                const sorted = [...series.episodes].sort((a, b) => (a.epNum || 0) - (b.epNum || 0));
+                const startEp = sorted[0] ? (sorted[0].epNum || 0) : 0;
+                window.location.hash = `#watch?anime=${encodeURIComponent(series.seriesSlug)}&ep=${startEp}`;
+                return;
+            }
             searchInput.value = series.name;
             currentView = 'episodes';
-            if (sortContainer) sortContainer.style.display = activeSourceFilter === 'anime' ? 'flex' : 'none';
-            catalogHeading.textContent = activeSourceFilter === 'anime' ? series.name : 'Latest Release';
-            
-            syncActiveNavState(activeSourceFilter === 'anime' ? 'Anime' : 'All');
+            if (sortContainer) sortContainer.style.display = 'none';
+            catalogHeading.textContent = 'Latest Release';
+            syncActiveNavState('All');
             activeNavFilter = 'All';
-            
             applyFiltersAndSearch();
             scrollToCatalog();
         });
@@ -1769,6 +1780,8 @@ function normalizeMirrorUrl(url) {
     if (normalized.startsWith('//')) {
         normalized = 'https:' + normalized;
     }
+    // Rewrite SmartScreen-flagged vidmoly.biz domain to working vidmoly.org
+    normalized = normalized.replace(/^(https?:\/\/)(?:www\.)?vidmoly\.biz\b/i, '$1vidmoly.org');
     if (isDailymotionEmbedUrl(normalized)) {
         const videoId = extractDailymotionVideoId(normalized);
         if (videoId) {
@@ -2740,7 +2753,7 @@ function setupEventListeners() {
             e.preventDefault();
             activeSourceFilter = 'anime';
             updateSourcePillsUI('anime');
-            currentView = (catalogSort && (catalogSort.value === 'az' || catalogSort.value === 'za')) ? 'anime' : 'episodes';
+            currentView = (catalogSort && catalogSort.value === 'episodes') ? 'episodes' : 'anime';
             syncActiveNavState('Anime');
             if (sortContainer) sortContainer.style.display = 'flex';
             catalogHeading.textContent = currentView === 'anime' ? 'All Anime Series' : 'Latest Anime (Sub & HD)';
@@ -2759,7 +2772,7 @@ function setupEventListeners() {
         catalogSort.addEventListener('change', () => {
             currentPage = 1;
             if (activeSourceFilter === 'anime') {
-                currentView = (catalogSort.value === 'az' || catalogSort.value === 'za') ? 'anime' : 'episodes';
+                currentView = (catalogSort.value === 'episodes') ? 'episodes' : 'anime';
                 catalogHeading.textContent = currentView === 'anime' ? 'All Anime Series' : 'Latest Anime (Sub & HD)';
             }
             applyFiltersAndSearch();
@@ -4142,18 +4155,20 @@ function reorderMirrors(mirrors) {
                 score += 4000; // Generic / Unlabelled Dailymotion
             }
         } else if (isAnimeSub && !isRaw) {
-            if (fullText.includes('animegg.org')) {
-                score += 3200;
-            } else if (fullText.includes('vidmoly')) {
-                score += 3100;
-            } else if (fullText.includes('bysesayeveum')) {
-                score += 3000;
-            } else if (fullText.includes('vidaraa')) {
-                score += 2900;
+            const isDubOnly = /\bdub\b/i.test(label) && !/\bsub\b/i.test(label);
+            const langBonus = isDubOnly ? -200 : 150;
+            if (fullText.includes('vidmoly')) {
+                score += 3500 + langBonus;
             } else if (fullText.includes('blogger.com')) {
-                score += 2800;
+                score += 3000 + langBonus;
+            } else if (fullText.includes('bysesayeveum')) {
+                score += 2900 + langBonus;
+            } else if (fullText.includes('vidaraa') || fullText.includes('vidara')) {
+                score += 2800 + langBonus;
+            } else if (fullText.includes('animegg.org')) {
+                score += 2600 + langBonus;
             } else {
-                score += 2200;
+                score += 2200 + langBonus;
             }
         } else if (isEnglish) {
             if (fullText.includes('odysee')) {

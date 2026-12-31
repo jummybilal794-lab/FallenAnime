@@ -27,19 +27,28 @@ function Normalize-PlainText([string]$text) {
     return $decoded.Trim()
 }
 
+$script:SERIES_SLUG_ALIASES = @{
+    'tokyo-revengers-war-of-the-three-titan-arc'                               = 'tokyo-revengers-war-of-the-three-titans-arc'
+    'tetsuryou-meet-with-tetsudou-musume'                                      = 'tetsuryo-meet-with-tetsudou-musume'
+    'mahou-shoujo-ikusei-keikaku-restart'                                      = 'magical-girl-raising-project-restart'
+    'disney-twisted-wonderland-the-animation-season-2-episode-of-savanaclaw'   = 'disney-twisted-wonderland-the-animation-episode-of-savanaclaw'
+    'even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fianc' = 'even-though-i-m-a-super-timid-noble-girl-i-accepted-the-bet-from-my-cunning-fiance'
+}
+
 function Get-AnimeSeriesSlug([string]$seriesName) {
     $s = (Normalize-PlainText $seriesName).ToLowerInvariant()
-    $s = $s -replace '[’''`]', ''
+    $s = $s -replace ("[" + [char]0x2018 + [char]0x2019 + "'``]"), ''
     $s = $s -replace '[^a-z0-9]+', '-'
     $s = $s.Trim('-')
     if (-not $s) { $s = 'anime-series' }
     if ($s.Length -gt 90) { $s = $s.Substring(0, 90).Trim('-') }
+    if ($script:SERIES_SLUG_ALIASES.ContainsKey($s)) { return $script:SERIES_SLUG_ALIASES[$s] }
     return $s
 }
 
 function Get-AnimeSeriesAndEp([string]$rawTitle, [string]$postUrl) {
     $t = Normalize-PlainText $rawTitle
-    $t = $t -replace '\s*[-–]\s*(?:AnimeNosub|Anitaku|Gogoanime).*$', ''
+    $t = $t -replace ("\s*[-" + [char]0x2013 + "]\s*(?:AnimeNosub|Anitaku|Gogoanime).*`$"), ''
     $t = $t -replace '\s+(?:English|Eng)?\s*(?:Subbed|Dubbed|Subtitle|Sub|Dub)(?:\s+\[[^\]]+\])?$', ''
     $t = $t -replace '\s*\[(?:Uncensored|END|End|Final)\]\s*', ' '
     $t = [regex]::Replace($t, '\s+', ' ').Trim()
