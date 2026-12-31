@@ -352,7 +352,7 @@ if ($Full) {
                     $newItems += [PSCustomObject]@{
                         link = $link
                         title = $title
-                        pubDate = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
+                        pubDate = ""
                     }
                     $pageCount++
                 }
@@ -394,7 +394,7 @@ if ($Full) {
                         $newItems += [PSCustomObject]@{
                             link = $el
                             title = ""
-                            pubDate = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
+                            pubDate = ""
                         }
                         $gapFound++
                     }
@@ -871,12 +871,14 @@ foreach ($item in $newItems) {
             $desc = $desc.Trim()
         }
         
-        # Extract pubDate if not in feed item
+        # Prefer real page publish timestamp so older/gap-filled episodes never jump to the top as "new"
         $pubDate = ""
-        if ($item.pubDate) {
-            $pubDate = $item.pubDate
-        } elseif ($html -match '<meta property="article:published_time" content="([^"]+)"') {
+        if ($html -match '<meta property="article:published_time" content="([^"]+)"') {
             $pubDate = $Matches[1]
+        } elseif ($html -match '"datePublished"\s*:\s*"([^"]+)"') {
+            $pubDate = $Matches[1]
+        } elseif ($item.pubDate) {
+            $pubDate = $item.pubDate
         }
         if ([string]::IsNullOrEmpty($pubDate)) {
             $pubDate = (Get-Date -Format "yyyy-MM-ddTHH:mm:ssZ")

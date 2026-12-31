@@ -3015,35 +3015,40 @@ function renderPopularCarousel() {
         { name: 'Throne of Seal', kw: ['throne of seal', 'shen yin wangzuo'] }
     ];
     
-    const renderedShows = new Set();
-    const popularVideos = [];
-    
+    const bestByShow = new Map();
+    const getTotalEpOrder = (t) => {
+        if (!t) return 0;
+        const bracketMatch = t.match(/\[(\d+)\]/);
+        if (bracketMatch) return parseInt(bracketMatch[1], 10);
+        return getEpisodeNumber(t);
+    };
+
     for (const video of allVideos) {
         const tLower = (video.title || '').toLowerCase();
-        
-        // Skip movies, PVs, trailers, or placeholders to guarantee only full released weekly episodes
         if (tLower.includes('[movie]') || tLower.includes(' movie') || tLower.includes(' pv') || tLower.includes(' preview') || tLower.includes(' trailer')) {
             continue;
         }
-        
+
         for (const show of popularShowKeywords) {
-            if (!renderedShows.has(show.name)) {
-                let matched = false;
-                for (const k of show.kw) {
-                    if (tLower.includes(k)) {
-                        matched = true;
-                        break;
+            if (show.kw.some(k => tLower.includes(k))) {
+                const prev = bestByShow.get(show.name);
+                if (!prev) {
+                    bestByShow.set(show.name, video);
+                } else {
+                    const prevEp = getTotalEpOrder(prev.title);
+                    const curEp = getTotalEpOrder(video.title);
+                    if (curEp > prevEp || (curEp === prevEp && (video._timestamp || 0) > (prev._timestamp || 0))) {
+                        bestByShow.set(show.name, video);
                     }
                 }
-                if (matched) {
-                    popularVideos.push(video);
-                    renderedShows.add(show.name);
-                    break;
-                }
+                break;
             }
         }
-        if (popularVideos.length >= 12) break; // Display top 12 popular releases
     }
+
+    const popularVideos = Array.from(bestByShow.values())
+        .sort((a, b) => (b._timestamp || 0) - (a._timestamp || 0))
+        .slice(0, 12);
     
     if (popularVideos.length === 0) {
         popularSection.style.display = 'none';
