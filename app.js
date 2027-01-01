@@ -4648,7 +4648,8 @@ function reorderMirrors(mirrors) {
         const isEnglish = label.includes('english') || label.includes('eng') || label.includes('hardsub english') || label.includes('[eng]') || fullText.includes('english sub') || fullText.includes('eng sub');
         const isAllSub = label.includes('all sub') || label.includes('multi') || label.includes('softsub');
         const isIndo = label.includes('indonesia') || label.includes('indo') || label.includes('hardsub indonesia');
-        const isAnimeSub = !isIndo && (label.startsWith('sub') || label.includes('sub -') || label.includes('anitaku') || label.includes('animegg') || label.includes('dub'));
+        const isAnimeHost = /blogger\.com|vtbe\.to|nova\.upn|upn\.one|streamwish|seekplayer|vidhide|vidara|animegg|bysesayeveum|filemoon|vidmoly|emturbovid|vkspeed/i.test(fullText);
+        const isAnimeSub = !isIndo && !isEnglish && !isAllSub && (isAnimeHost || label.startsWith('sub') || label.includes('sub -') || label.includes('anitaku') || label.includes('animegg') || label.includes('dub') || /\b(omega|vtube|filemoon)\b/i.test(label));
         const isRaw = /\braw\b/i.test(label);
         
         // Priority #1: Dailymotion Player (Highest priority when playing an episode)
@@ -4665,18 +4666,22 @@ function reorderMirrors(mirrors) {
         } else if (isAnimeSub && !isRaw) {
             const isDubOnly = /\bdub\b/i.test(label) && !/\bsub\b/i.test(label);
             const langBonus = isDubOnly ? -200 : 150;
-            if (fullText.includes('vidmoly')) {
-                score += 3600 + langBonus;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
-                score += 3400 + langBonus;
-            } else if (fullText.includes('bysesayeveum') || fullText.includes('filemoon')) {
-                score += 3300 + langBonus;
-            } else if (fullText.includes('vidaraa') || fullText.includes('vidara')) {
-                score += 3200 + langBonus;
+            if (fullText.includes('blogger.com')) {
+                score += 3900 + langBonus;
+            } else if (fullText.includes('vtbe.to')) {
+                score += 3750 + langBonus;
+            } else if (fullText.includes('nova.upn') || fullText.includes('upn.one')) {
+                score += 3650 + langBonus;
+            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('vidara')) {
+                score += 3500 + langBonus;
             } else if (fullText.includes('animegg.org')) {
-                score += 2900 + langBonus;
-            } else if (fullText.includes('blogger.com')) {
-                score += 2400 + langBonus;
+                score += 3300 + langBonus;
+            } else if (fullText.includes('bysesayeveum') || fullText.includes('filemoon')) {
+                score += 3100 + langBonus;
+            } else if (fullText.includes('vidmoly')) {
+                score += 1900 + langBonus;
+            } else if (fullText.includes('emturbovid') || fullText.includes('vkspeed')) {
+                score += 1200 + langBonus;
             } else {
                 score += 2200 + langBonus;
             }
