@@ -1705,14 +1705,7 @@ function hideWatchView() {
 function isDeadMirrorHost(text) {
     if (!text) return false;
     const lower = text.toLowerCase();
-    return lower.includes('fembed.com') ||
-           lower.includes('sbbrisk.com') ||
-           lower.includes('streamsb') ||
-           lower.includes('streamhub') ||
-           lower.includes('verystream') ||
-           lower.includes('openload') ||
-           lower.includes('streamango') ||
-           lower.includes('vidoza');
+    return /fembed|sbbrisk|streamsb|sbfull|sblongvu|sblanh|sblona|sbrapid|sbrity|sbsonic|sbspeed|sbthe|sbhight|sbchill|sbface|sbanh|embedsb|likessb|watchsb|viewsb|lvturbo|streamhub|verystream|openload|streamango|vidoza|emturbovid|turbovidhls|bembed\.net|embedv\.net|filemoon\.in|hgcloud\.to|iplayerhls|listeamed\.net|livesportshd|luluvid\.com|mixdroop\.bz|mixdrop\.co|playmate\.to|v6embed|videovard|vid-guard|vidmoly\.(?:me|to)|vkspeed|vtbe\.net|vtube\.to|wolfstream|gogoanime\.org\.es|megacloud\.bloggy|sfastwish|dooood\.com|doods\.pro/.test(lower);
 }
 
 function isPlaceholderMirror(mirror) {
@@ -4745,16 +4738,18 @@ function reorderMirrors(mirrors) {
                 score += 3750 + langBonus;
             } else if (fullText.includes('nova.upn') || fullText.includes('upn.one')) {
                 score += 3650 + langBonus;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('vidara')) {
-                score += 3500 + langBonus;
-            } else if (fullText.includes('animegg.org')) {
+            } else if (fullText.includes('vidaraa.cc') || fullText.includes('vidara.so') || fullText.includes('vidara.to') || fullText.includes('vidara')) {
+                score += 3550 + langBonus;
+            } else if (fullText.includes('embedwish') || fullText.includes('flaswish') || fullText.includes('wishfast') || fullText.includes('swdyu') || fullText.includes('swishsrv') || fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
+                score += 3450 + langBonus;
+            } else if (fullText.includes('bysesayeveum') || fullText.includes('bysezejataos') || fullText.includes('filemoon')) {
                 score += 3300 + langBonus;
-            } else if (fullText.includes('bysesayeveum') || fullText.includes('filemoon')) {
-                score += 3100 + langBonus;
+            } else if (fullText.includes('animegg.org')) {
+                score += 3200 + langBonus;
+            } else if (fullText.includes('mixdroop.co') || fullText.includes('waaw.to') || fullText.includes('f4scdn') || fullText.includes('f4splay') || fullText.includes('streamsilk')) {
+                score += 2700 + langBonus;
             } else if (fullText.includes('vidmoly')) {
-                score += 1900 + langBonus;
-            } else if (fullText.includes('emturbovid') || fullText.includes('vkspeed')) {
-                score += 1200 + langBonus;
+                score += 1600 + langBonus;
             } else {
                 score += 2200 + langBonus;
             }
