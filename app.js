@@ -4746,8 +4746,10 @@ function reorderMirrors(mirrors) {
                 score += 3300 + langBonus;
             } else if (fullText.includes('animegg.org')) {
                 score += 3200 + langBonus;
-            } else if (fullText.includes('mixdroop.co') || fullText.includes('waaw.to') || fullText.includes('f4scdn') || fullText.includes('f4splay') || fullText.includes('streamsilk')) {
+            } else if (fullText.includes('mixdroop.co') || fullText.includes('f4scdn') || fullText.includes('f4splay') || fullText.includes('streamsilk')) {
                 score += 2700 + langBonus;
+            } else if (fullText.includes('waaw.to') || fullText.includes('hqq.to')) {
+                score += 1500 + langBonus;
             } else if (fullText.includes('vidmoly')) {
                 score += 1600 + langBonus;
             } else {
