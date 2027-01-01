@@ -61,7 +61,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=3.2.1">
+    <link rel="stylesheet" href="style.css?v=3.2.2">
 </head>
 <body>
     <!-- Hardware-accelerated Video Crispness SVG Filters -->
@@ -493,7 +493,7 @@
                 <button type="submit" class="btn btn-primary btn-block">Create Account</button>
             </form>
             
-            <div class="auth-divider">
+            <div class="auth-character-section" id="auth-character-section"><div class="auth-char-header"><span>🎭 Character Profile</span><span class="auth-char-selected-pill" id="auth-selected-char-label">Optional (Click to pick)</span></div><div class="auth-avatar-strip" id="auth-avatar-strip"></div></div><div class="auth-divider">
                 <span>OR</span>
             </div>
             
@@ -506,20 +506,20 @@
 
     <!-- Avatar Selection Modal -->
     <div class="modal-overlay" id="avatar-modal" style="display: none;">
-        <div class="auth-modal-card" style="max-width: 360px;">
+        <div class="auth-modal-card avatar-modal-card">
             <button class="modal-close" id="avatar-modal-close" aria-label="Close modal">&times;</button>
-            <h2 style="font-size: 1.2rem; margin-bottom: 0.75rem; color: var(--text-primary); text-align: center; font-weight: 700;">🖼️ Choose Profile Avatar</h2>
-            <p style="font-size: 0.8rem; color: var(--text-secondary); text-align: center; margin-bottom: 1.25rem;">Select your favorite character avatar below:</p>
+            <h2 style="font-size: 1.2rem; margin-bottom: 0.4rem; color: var(--text-primary); text-align: center; font-weight: 700;">🎭 Choose Your Anime Character</h2>
+            <p id="avatar-selected-label" style="font-size: 0.82rem; color: var(--text-secondary); text-align: center; margin-bottom: 1rem;">Select your favorite anime or donghua character profile:</p>
             
-            <div class="avatar-grid">
-                <button class="avatar-option" data-avatar="🥷" aria-label="Ninja">🥷</button>
-                <button class="avatar-option" data-avatar="🦊" aria-label="Fox">🦊</button>
-                <button class="avatar-option" data-avatar="🐉" aria-label="Dragon">🐉</button>
-                <button class="avatar-option" data-avatar="🧝" aria-label="Elf">🧝</button>
-                <button class="avatar-option" data-avatar="🦸" aria-label="Hero">🦸</button>
-                <button class="avatar-option" data-avatar="🐯" aria-label="Tiger">🐯</button>
-                <button class="avatar-option" data-avatar="🐼" aria-label="Panda">🐼</button>
-                <button class="avatar-option" data-avatar="🥽" aria-label="Gamer">🥽</button>
+            <div class="avatar-grid" id="avatar-grid"></div>
+                <!-- Characters populated by JS -->
+
+
+
+
+
+
+
             </div>
             
             <button class="btn btn-primary btn-block" id="btn-save-avatar" style="margin-top: 1.25rem;">Save Avatar</button>
@@ -600,6 +600,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-    <script src="app.js?v=3.6.2"></script>
+            <script src="app.js?v=3.6.3"></script>
 </body>
 </html>

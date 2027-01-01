@@ -2210,6 +2210,85 @@ function syncActiveNavState(filterName) {
     }
 }
 
+const ANIME_CHARACTER_AVATARS = [
+    { id: 'jinwoo', name: 'Sung Jinwoo', series: 'Solo Leveling', src: 'avatars/jinwoo.png' },
+    { id: 'gojo', name: 'Satoru Gojo', series: 'Jujutsu Kaisen', src: 'avatars/gojo.png' },
+    { id: 'luffy', name: 'Monkey D. Luffy', series: 'One Piece', src: 'avatars/luffy.png' },
+    { id: 'tanjiro', name: 'Tanjiro Kamado', series: 'Demon Slayer', src: 'avatars/tanjiro.png' },
+    { id: 'frieren', name: 'Frieren', series: 'Frieren', src: 'avatars/frieren.png' },
+    { id: 'naruto', name: 'Naruto Uzumaki', series: 'Naruto', src: 'avatars/naruto.png' },
+    { id: 'ichigo', name: 'Ichigo Kurosaki', series: 'Bleach', src: 'avatars/ichigo.png' },
+    { id: 'levi', name: 'Levi Ackerman', series: 'Attack on Titan', src: 'avatars/levi.png' },
+    { id: 'denji', name: 'Denji', series: 'Chainsaw Man', src: 'avatars/denji.png' },
+    { id: 'saitama', name: 'Saitama', series: 'One Punch Man', src: 'avatars/saitama.jpg' },
+    { id: 'anya', name: 'Anya Forger', series: 'Spy x Family', src: 'avatars/anya.png' },
+    { id: 'maomao', name: 'Maomao', series: 'Apothecary Diaries', src: 'avatars/maomao.png' },
+    { id: 'cid', name: 'Cid Kagenou', series: 'Eminence in Shadow', src: 'avatars/cid.jpg' },
+    { id: 'rimuru', name: 'Rimuru Tempest', series: 'Slime', src: 'avatars/rimuru.png' },
+    { id: 'kurapika', name: 'Kurapika', series: 'Hunter x Hunter', src: 'avatars/kurapika.png' },
+    { id: 'killua', name: 'Killua Zoldyck', series: 'Hunter x Hunter', src: 'avatars/killua.jpg' },
+    { id: 'rengoku', name: 'Kyojuro Rengoku', series: 'Demon Slayer', src: 'avatars/rengoku.png' },
+    { id: 'okarun', name: 'Okarun', series: 'DanDaDan', src: 'avatars/okarun.png' },
+    { id: 'xiaoyan', name: 'Xiao Yan', series: 'Battle Through the Heavens', src: 'avatars/xiaoyan.png' }
+];
+
+function resolveAvatarImageUrl(avatarVal) {
+    if (!avatarVal || typeof avatarVal !== 'string') return '';
+    const v = avatarVal.trim();
+    const localMatch = v.match(/avatars\/([^/?#]+)$/i);
+    if (localMatch) return 'avatars/' + localMatch[1];
+    if (v.startsWith('http://') || v.startsWith('https://') || v.startsWith('anime/thumbnails/') || v.startsWith('thumbnails/')) {
+        return v;
+    }
+    return '';
+}
+
+function toFirebaseAvatarUrl(avatarVal) {
+    const resolved = resolveAvatarImageUrl(avatarVal);
+    if (!resolved) return avatarVal || '';
+    if (resolved.startsWith('avatars/')) return 'https://fallenanime.xyz/' + resolved;
+    return resolved;
+}
+
+function findCharacterAvatarMeta(avatarVal) {
+    const norm = resolveAvatarImageUrl(avatarVal);
+    return ANIME_CHARACTER_AVATARS.find(c => c.src === norm) || null;
+}
+
+function renderUserAvatarInto(el, avatarVal, fallbackText = '👤') {
+    if (!el) return;
+    const imgUrl = resolveAvatarImageUrl(avatarVal);
+    if (imgUrl) {
+        el.innerHTML = `<img src="${escapeHtml(imgUrl)}" alt="Profile" class="char-avatar-img" onerror="this.onerror=null;this.src='logo.png';">`;
+    } else {
+        el.textContent = avatarVal || fallbackText;
+    }
+}
+
+function buildAvatarPickerGrid(container, selectedSrc, onPick) {
+    if (!container) return;
+    container.innerHTML = '';
+    const normSelected = resolveAvatarImageUrl(selectedSrc);
+    ANIME_CHARACTER_AVATARS.forEach((char) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'char-avatar-card avatar-option' + (normSelected === char.src ? ' selected' : '');
+        btn.setAttribute('data-avatar', char.src);
+        btn.setAttribute('title', `${char.name} (${char.series})`);
+        btn.setAttribute('aria-label', `${char.name} - ${char.series}`);
+        btn.innerHTML = `
+            <span class="char-avatar-thumb"><img src="${char.src}" alt="${escapeHtml(char.name)}" loading="lazy"></span>
+            <span class="char-avatar-name">${escapeHtml(char.name)}</span>
+        `;
+        btn.addEventListener('click', () => {
+            container.querySelectorAll('.char-avatar-card').forEach(o => o.classList.remove('selected'));
+            btn.classList.add('selected');
+            if (typeof onPick === 'function') onPick(char);
+        });
+        container.appendChild(btn);
+    });
+}
+
 function updateDrawerAuthState(user) {
     const drawerProfile = document.getElementById('drawer-profile');
     const drawerUsername = document.getElementById('drawer-username');
@@ -2226,12 +2305,16 @@ function updateDrawerAuthState(user) {
         if (drawerUsername) drawerUsername.textContent = user.displayName ? user.displayName : user.email.split('@')[0];
         if (drawerUserEmail) drawerUserEmail.textContent = user.email;
         if (drawerUserAvatar) {
-            const avatarVal = user.photoURL || "👤";
-            if (avatarVal.startsWith('http')) {
-                drawerUserAvatar.innerHTML = `<img src="${avatarVal}" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else {
-                drawerUserAvatar.textContent = avatarVal;
-            }
+            renderUserAvatarInto(drawerUserAvatar, user.photoURL, '👤');
+        }
+        if (drawerProfile && !drawerProfile.dataset.avatarBound) {
+            drawerProfile.dataset.avatarBound = '1';
+            drawerProfile.style.cursor = 'pointer';
+            drawerProfile.title = 'Click to change anime character profile';
+            drawerProfile.addEventListener('click', () => {
+                if (typeof closeDrawer === 'function') closeDrawer();
+                if (typeof window.openAnimeAvatarModal === 'function') window.openAnimeAvatarModal();
+            });
         }
         if (drawerNavFavorites) drawerNavFavorites.style.display = 'flex';
         if (drawerNavHistory) drawerNavHistory.style.display = 'flex';
@@ -3196,12 +3279,7 @@ function initAuth() {
                     if (navFavorites) navFavorites.style.display = 'inline-block';
                     if (navHistory) navHistory.style.display = 'inline-block';
                     if (navbarUserAvatar) {
-                        const avatarVal = user.photoURL || "👤";
-                        if (avatarVal.startsWith('http')) {
-                            navbarUserAvatar.innerHTML = `<img src="${avatarVal}" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-                        } else {
-                            navbarUserAvatar.textContent = avatarVal;
-                        }
+                        renderUserAvatarInto(navbarUserAvatar, user.photoURL, '👤');
                     }
                     
                     if (commentFormContainer) commentFormContainer.style.display = 'block';
@@ -3324,6 +3402,9 @@ function initAuth() {
                         return;
                     }
                     
+                    if (typeof window.applyPendingAuthAvatar === 'function') {
+                        await window.applyPendingAuthAvatar(user);
+                    }
                     authModal.style.display = 'none';
                     loginForm.reset();
                 } catch (err) {
@@ -3357,6 +3438,9 @@ function initAuth() {
                     const userCredential = await auth.createUserWithEmailAndPassword(email, password);
                     const user = userCredential.user;
                     
+                    if (typeof window.applyChosenCharacterBeforeVerify === 'function') {
+                        await window.applyChosenCharacterBeforeVerify(user, email);
+                    }
                     // Send verification email on account creation
                     await user.sendEmailVerification();
                     alert("Account created successfully! A verification email has been sent. Please verify your email before logging in.");
@@ -3501,78 +3585,151 @@ function initAuth() {
         });
     }
 
-    // Change Avatar click handler and modal listeners
+        // Anime Character Profile Picker (both during Sign-In/Sign-Up and standalone Avatar Modal)
     const menuChangeAvatar = document.getElementById('menu-change-avatar');
     const avatarModal = document.getElementById('avatar-modal');
     const avatarModalClose = document.getElementById('avatar-modal-close');
     const btnSaveAvatar = document.getElementById('btn-save-avatar');
-    const avatarOptions = document.querySelectorAll('.avatar-option');
+    const avatarGrid = document.getElementById('avatar-grid');
+    const avatarSelectedLabel = document.getElementById('avatar-selected-label');
+    const authAvatarStrip = document.getElementById('auth-avatar-strip');
+    const authSelectedCharLabel = document.getElementById('auth-selected-char-label');
     const navbarUserAvatar = document.getElementById('navbar-user-avatar');
-    let selectedAvatar = "👤";
 
-    if (menuChangeAvatar && avatarModal && avatarModalClose && btnSaveAvatar) {
-        menuChangeAvatar.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (!currentUser) {
-                alert("Please Sign In to choose your profile avatar!");
-                return;
-            }
-            
-            selectedAvatar = currentUser.photoURL || "👤";
-            
-            // Highlight current selected avatar in modal
-            avatarOptions.forEach(opt => {
-                if (opt.getAttribute('data-avatar') === selectedAvatar) {
-                    opt.classList.add('selected');
-                } else {
-                    opt.classList.remove('selected');
-                }
-            });
-            
-            avatarModal.style.display = 'flex';
-        });
+    let selectedModalAvatar = '';
+    let selectedAuthAvatar = '';
 
-        // Close modal
-        avatarModalClose.addEventListener('click', () => {
-            avatarModal.style.display = 'none';
-        });
+    function refreshAuthStripSelection(charObj) {
+        selectedAuthAvatar = charObj ? charObj.src : '';
+        if (authSelectedCharLabel) {
+            authSelectedCharLabel.textContent = charObj ? `${charObj.name} (${charObj.series})` : 'Optional (Click to pick)';
+        }
+    }
 
-        // Handle selection within grid
-        avatarOptions.forEach(opt => {
-            opt.addEventListener('click', () => {
-                avatarOptions.forEach(o => o.classList.remove('selected'));
-                opt.classList.add('selected');
-                selectedAvatar = opt.getAttribute('data-avatar');
-            });
-        });
+    function refreshModalSelection(charObj) {
+        selectedModalAvatar = charObj ? charObj.src : selectedModalAvatar;
+        if (avatarSelectedLabel && charObj) {
+            avatarSelectedLabel.innerHTML = `Selected: <strong style="color:#fff;">${escapeHtml(charObj.name)}</strong> (${escapeHtml(charObj.series)})`;
+        }
+    }
 
-        // Save selected avatar
-        btnSaveAvatar.addEventListener('click', async () => {
-            if (auth && currentUser) {
-                try {
-                    await currentUser.updateProfile({
-                        photoURL: selectedAvatar
-                    });
-                    if (navbarUserAvatar) {
-                        if (selectedAvatar.startsWith('http')) {
-                            navbarUserAvatar.innerHTML = `<img src="${selectedAvatar}" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-                        } else {
-                            navbarUserAvatar.textContent = selectedAvatar;
-                        }
-                    }
-                    avatarModal.style.display = 'none';
-                    alert("Profile avatar updated successfully to: " + selectedAvatar);
-                } catch (err) {
-                    console.error("Failed to update avatar:", err);
-                    alert("Failed to update avatar: " + err.message);
-                }
-            } else {
-                alert("Authentication server not configured.");
-            }
+    if (authAvatarStrip) {
+        buildAvatarPickerGrid(authAvatarStrip, '', (char) => {
+            refreshAuthStripSelection(char);
         });
     }
 
-    // Favorite Button Click handler
+    window.applyChosenCharacterBeforeVerify = async function(user, email) {
+        const picked = selectedAuthAvatar;
+        if (!user || !picked) return;
+        safeLocalStorage.setItem('fa_pending_avatar_' + (email || '').toLowerCase(), picked);
+        try {
+            await user.updateProfile({ photoURL: toFirebaseAvatarUrl(picked) });
+            safeLocalStorage.setItem('fa_avatar_prompted_' + user.uid, '1');
+        } catch (e) {
+            console.warn('Could not set initial character avatar:', e);
+        }
+    };
+
+    window.applyPendingAuthAvatar = async function(user) {
+        if (!user) return;
+        const emailKey = 'fa_pending_avatar_' + (user.email || '').toLowerCase();
+        const savedPending = safeLocalStorage.getItem(emailKey);
+        const picked = selectedAuthAvatar || savedPending || '';
+        if (picked) {
+            try {
+                await user.updateProfile({ photoURL: toFirebaseAvatarUrl(picked) });
+                safeLocalStorage.removeItem(emailKey);
+                safeLocalStorage.setItem('fa_avatar_prompted_' + user.uid, '1');
+                if (navbarUserAvatar) renderUserAvatarInto(navbarUserAvatar, user.photoURL, '👤');
+                updateDrawerAuthState(user);
+            } catch (e) {
+                console.warn('Failed applying picked character avatar:', e);
+            }
+            refreshAuthStripSelection(null);
+            if (authAvatarStrip) buildAvatarPickerGrid(authAvatarStrip, '', (char) => refreshAuthStripSelection(char));
+            return;
+        }
+        // First time logging in without choosing a character profile yet: open character selector!
+        const hasCharacterAvatar = !!findCharacterAvatarMeta(user.photoURL);
+        if (!hasCharacterAvatar && !safeLocalStorage.getItem('fa_avatar_prompted_' + user.uid)) {
+            safeLocalStorage.setItem('fa_avatar_prompted_' + user.uid, '1');
+            if (typeof window.openAnimeAvatarModal === 'function') {
+                setTimeout(() => window.openAnimeAvatarModal(user), 250);
+            }
+        }
+    };
+
+    window.openAnimeAvatarModal = function(userOverride = null) {
+        const activeUser = userOverride || currentUser;
+        if (!activeUser) {
+            if (authModal) {
+                authModal.style.display = 'flex';
+                showAuthTab('login');
+            }
+            return;
+        }
+        if (!avatarModal || !avatarGrid) return;
+        const existingNorm = resolveAvatarImageUrl(activeUser.photoURL);
+        const meta = findCharacterAvatarMeta(existingNorm) || ANIME_CHARACTER_AVATARS[0];
+        selectedModalAvatar = meta.src;
+        buildAvatarPickerGrid(avatarGrid, selectedModalAvatar, (char) => {
+            refreshModalSelection(char);
+        });
+        refreshModalSelection(meta);
+        avatarModal.style.display = 'flex';
+    };
+
+    if (menuChangeAvatar) {
+        menuChangeAvatar.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                if (authModal) {
+                    authModal.style.display = 'flex';
+                    showAuthTab('login');
+                }
+                return;
+            }
+            window.openAnimeAvatarModal();
+        });
+    }
+
+    if (avatarModalClose && avatarModal) {
+        avatarModalClose.addEventListener('click', () => {
+            avatarModal.style.display = 'none';
+        });
+        avatarModal.addEventListener('click', (e) => {
+            if (e.target === avatarModal) avatarModal.style.display = 'none';
+        });
+    }
+
+    if (btnSaveAvatar && avatarModal) {
+        btnSaveAvatar.addEventListener('click', async () => {
+            const targetSrc = selectedModalAvatar || ANIME_CHARACTER_AVATARS[0].src;
+            if (auth && currentUser) {
+                const origTxt = btnSaveAvatar.textContent;
+                btnSaveAvatar.disabled = true;
+                btnSaveAvatar.textContent = 'Saving...';
+                try {
+                    const photoUrl = toFirebaseAvatarUrl(targetSrc);
+                    await currentUser.updateProfile({ photoURL: photoUrl });
+                    safeLocalStorage.setItem('fa_avatar_prompted_' + currentUser.uid, '1');
+                    if (navbarUserAvatar) renderUserAvatarInto(navbarUserAvatar, photoUrl, '👤');
+                    updateDrawerAuthState(currentUser);
+                    const curVideo = getCurrentVideo();
+                    if (curVideo) loadCommentsForEpisode(curVideo.link);
+                    avatarModal.style.display = 'none';
+                } catch (err) {
+                    console.error('Failed to update avatar:', err);
+                    alert('Failed to update avatar: ' + err.message);
+                } finally {
+                    btnSaveAvatar.disabled = false;
+                    btnSaveAvatar.textContent = origTxt;
+                }
+            }
+        });
+    }
+// Favorite Button Click handler
     const favBtn = document.getElementById('favorite-btn');
     if (favBtn) {
         favBtn.addEventListener('click', () => {
@@ -3609,8 +3766,11 @@ function initAuth() {
             if (auth) {
                 const provider = new firebase.auth.GoogleAuthProvider();
                 try {
-                    await auth.signInWithPopup(provider);
+                    const gRes = await auth.signInWithPopup(provider);
                     if (authModal) authModal.style.display = 'none';
+                    if (gRes && gRes.user && typeof window.applyPendingAuthAvatar === 'function') {
+                        await window.applyPendingAuthAvatar(gRes.user);
+                    }
                 } catch (err) {
                     console.error("Google SSO failed:", err);
                     alert("Google Sign-In failed: " + err.message);
@@ -3923,8 +4083,9 @@ function renderCommentItems(commentsList, items, epKey, allowCloudDelete) {
         card.className = 'comment-card';
         const uname = escapeHtml(comment.username || 'Viewer');
         let avatarHtml = '';
-        if (comment.avatar && typeof comment.avatar === 'string' && comment.avatar.startsWith('http')) {
-            avatarHtml = `<div class="comment-avatar"><img src="${escapeHtml(comment.avatar)}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;"></div>`;
+        const resolvedCommentAvatar = resolveAvatarImageUrl(comment.avatar);
+        if (resolvedCommentAvatar) {
+            avatarHtml = `<div class="comment-avatar"><img src="${escapeHtml(resolvedCommentAvatar)}" alt="Avatar" class="char-avatar-img" onerror="this.onerror=null;this.src='logo.png';"></div>`;
         } else {
             const initials = (comment.username || 'V').trim().charAt(0).toUpperCase() || 'V';
             avatarHtml = `<div class="comment-avatar">${escapeHtml(initials)}</div>`;
@@ -4266,7 +4427,7 @@ function initLiveChat() {
         return gid;
     }
 
-    function appendMessage(username, text, timestamp, userId, isBot = false, links = []) {
+    function appendMessage(username, text, timestamp, userId, isBot = false, links = [], userAvatar = '') {
         let timeStr = '';
         if (timestamp) {
             const dateObj = new Date(timestamp);
@@ -4275,12 +4436,14 @@ function initLiveChat() {
 
         const myId = currentUser ? currentUser.uid : getOrCreateGuestId();
         const isSelf = !isBot && userId === myId;
+        const resolvedMsgAvatar = !isBot ? resolveAvatarImageUrl(userAvatar) : '';
+        const msgAvatarHtml = resolvedMsgAvatar ? `<img src="${escapeHtml(resolvedMsgAvatar)}" alt="" class="chat-msg-avatar" onerror="this.style.display='none'">` : '';
 
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message${isSelf ? ' self' : ''}${isBot ? ' bot-msg' : ''}`;
         msgDiv.innerHTML = `
             <div class="chat-msg-header">
-                <span class="chat-msg-user" style="${isBot ? 'color: var(--accent-red, #e50914); font-weight: bold;' : ''}">${escapeHtml(username)} ${isBot ? '<span class="bot-badge" style="background: var(--accent-red, #e50914); color: #fff; font-size: 0.65rem; padding: 1px 4px; border-radius: 3px; margin-left: 4px;">BOT</span>' : ''}</span>
+                <span class="chat-msg-user-wrap">${msgAvatarHtml}<span class="chat-msg-user" style="${isBot ? 'color: var(--accent-red, #e50914); font-weight: bold;' : ''}">${escapeHtml(username)} ${isBot ? '<span class="bot-badge" style="background: var(--accent-red, #e50914); color: #fff; font-size: 0.65rem; padding: 1px 4px; border-radius: 3px; margin-left: 4px;">BOT</span>' : ''}</span></span>
                 <span class="chat-msg-time">${timeStr}</span>
             </div>
             <div class="chat-msg-body">${escapeHtml(text)}</div>
@@ -4380,7 +4543,7 @@ function initLiveChat() {
                     const data = doc.data();
                     if (!data || !data.text || data.isEpComment || data.epKey) return;
                     const t = data.timestamp ? (data.timestamp.toDate ? data.timestamp.toDate().getTime() : data.timestamp) : Date.now();
-                    appendMessage(data.username || 'Guest', data.text, t, data.userId, !!data.isBot, Array.isArray(data.links) ? data.links : []);
+                    appendMessage(data.username || 'Guest', data.text, t, data.userId, !!data.isBot, Array.isArray(data.links) ? data.links : [], data.userAvatar || '');
                     renderedCount++;
                 });
 
@@ -4402,9 +4565,11 @@ function initLiveChat() {
 
         let username = 'Guest';
         let userId = getOrCreateGuestId();
+        let userAvatar = '';
         if (currentUser) {
             username = currentUser.displayName || currentUser.email.split('@')[0];
             userId = currentUser.uid;
+            userAvatar = currentUser.photoURL ? toFirebaseAvatarUrl(currentUser.photoURL) : '';
         } else {
             username = getOrCreateGuestNick();
         }
@@ -4414,8 +4579,8 @@ function initLiveChat() {
         const shouldReply = botEnabled || text.toLowerCase().includes('@bot') || text.toLowerCase().includes('@fallenbot');
 
         if (isLocalMode) {
-            appendMessage(username, text, timestamp, userId, false);
-            saveLocalEntry({ username, text, timestamp, userId, isBot: false });
+            appendMessage(username, text, timestamp, userId, false, [], userAvatar);
+            saveLocalEntry({ username, text, timestamp, userId, isBot: false, userAvatar });
             if (shouldReply) triggerBotResponse(text, false);
         } else {
             let savedToFirebase = false;
@@ -4423,6 +4588,7 @@ function initLiveChat() {
                 await db.collection('chat_messages').add({
                     userId,
                     username,
+                    userAvatar,
                     text,
                     timestamp: firebase.firestore.FieldValue.serverTimestamp(),
                     isBot: false
