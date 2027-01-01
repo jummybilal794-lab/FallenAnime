@@ -2521,38 +2521,41 @@ function setupEventListeners() {
     const scheduleModalClose = document.getElementById('schedule-modal-close');
     const scheduleList = document.getElementById('schedule-list');
 
+    const FALLEN_RELEASE_SCHEDULE = [
+        { day: 'Monday', series: [] },
+        { day: 'Tuesday', series: [
+            { name: 'Martial Master', time: '03:15', syncTime: '03:17' },
+            { name: 'Shrouding the Heavens', time: '13:00', syncTime: '13:17' }
+        ] },
+        { day: 'Wednesday', series: [
+            { name: 'A Will Eternal', time: '05:00', syncTime: '05:17' },
+            { name: 'Throne of Seal', time: '13:00', syncTime: '13:17' }
+        ] },
+        { day: 'Thursday', series: [] },
+        { day: 'Friday', series: [
+            { name: 'The Great Ruler', time: '01:30', syncTime: '02:17' },
+            { name: 'Perfect World', time: '02:30', syncTime: '03:17' },
+            { name: 'Soul Land 2: The Peerless Tang Sect', time: '13:00', syncTime: '13:17' }
+        ] },
+        { day: 'Saturday', series: [
+            { name: 'Battle Through the Heavens', time: '12:00', syncTime: '12:17' }
+        ] },
+        { day: 'Sunday', series: [
+            { name: 'Beyond Time\'s Gaze', time: '02:30', syncTime: '03:17' },
+            { name: 'Martial Master', time: '03:15', syncTime: '03:17' },
+            { name: 'Tales of Herding Gods', time: '04:00', syncTime: '04:17' },
+            { name: 'Renegade Immortal', time: '12:00', syncTime: '12:17' }
+        ] }
+    ];
+    window.FALLEN_RELEASE_SCHEDULE = FALLEN_RELEASE_SCHEDULE;
+
     if (drawerNavSchedule && scheduleModal && scheduleList) {
         drawerNavSchedule.addEventListener('click', (e) => {
             e.preventDefault();
             closeDrawer();
             
             // Build the schedule list HTML
-            const releaseSchedule = [
-                { day: 'Monday', series: [] },
-                { day: 'Tuesday', series: [
-                    { name: 'Martial Master', time: '03:15', syncTime: '03:17' },
-                    { name: 'Shrouding the Heavens', time: '13:00', syncTime: '13:17' }
-                ] },
-                { day: 'Wednesday', series: [
-                    { name: 'A Will Eternal', time: '05:00', syncTime: '05:17' },
-                    { name: 'Throne of Seal', time: '13:00', syncTime: '13:17' }
-                ] },
-                { day: 'Thursday', series: [] },
-                { day: 'Friday', series: [
-                    { name: 'The Great Ruler', time: '01:30', syncTime: '02:17' },
-                    { name: 'Perfect World', time: '02:30', syncTime: '03:17' },
-                    { name: 'Soul Land 2: The Peerless Tang Sect', time: '13:00', syncTime: '13:17' }
-                ] },
-                { day: 'Saturday', series: [
-                    { name: 'Battle Through the Heavens', time: '12:00', syncTime: '12:17' }
-                ] },
-                { day: 'Sunday', series: [
-                    { name: 'Beyond Time\'s Gaze', time: '02:30', syncTime: '03:17' },
-                    { name: 'Martial Master', time: '03:15', syncTime: '03:17' },
-                    { name: 'Tales of Herding Gods', time: '04:00', syncTime: '04:17' },
-                    { name: 'Renegade Immortal', time: '12:00', syncTime: '12:17' }
-                ] }
-            ];
+            const releaseSchedule = FALLEN_RELEASE_SCHEDULE;
 
             const now = new Date();
             const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -4064,28 +4067,215 @@ function escapeHtml(text) {
         .replace(/'/g, "&#039;");
 }
 
-// Live Chat Room with 1-day message retention
-// Live Chat Room with 1-day message retention & Local AI Chatbot Fallback
+// Live Chat Room & Smart Catalog/Schedule Assistant (FallenBot)
+function buildFallenBotResponse(userText) {
+    const raw = (userText || '').trim();
+    const textLower = raw.toLowerCase();
+    const schedule = Array.isArray(window.FALLEN_RELEASE_SCHEDULE) ? window.FALLEN_RELEASE_SCHEDULE : [];
+    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const now = new Date();
+    const formatUtcToLocal = (utcTimeStr) => {
+        if (!utcTimeStr || !utcTimeStr.includes(':')) return utcTimeStr || '';
+        const [h, m] = utcTimeStr.split(':').map(Number);
+        const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m));
+        return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const getLatestByKeyword = (kwList) => {
+        const links = [];
+        const seen = new Set();
+        const donghuaPool = typeof allVideos !== 'undefined' && Array.isArray(allVideos) ? allVideos : [];
+        const animePool = typeof allAnimeVideos !== 'undefined' && Array.isArray(allAnimeVideos) ? allAnimeVideos : [];
+        const allItems = [...animePool, ...donghuaPool];
+        for (const item of allItems) {
+            const hay = `${item.title || ''} ${item.series || ''} ${item.seriesSlug || ''}`.toLowerCase();
+            if (kwList.every(k => hay.includes(k))) {
+                const key = item.seriesSlug || getSeriesName(item.title || '') || item.link;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const label = sanitizeTitle(item.title || item.series || key);
+                const hash = getVideoHashUrl(item);
+                links.push({ label: `${item._isAnime ? '[Anime]' : '[Donghua]'} ${label}`, hash, pubDate: item.pubDate || '' });
+                if (links.length >= 4) break;
+            }
+        }
+        return links;
+    };
+
+    // 1. Scheduled Donghua airing/release time questions
+    for (const dayEntry of schedule) {
+        for (const s of (dayEntry.series || [])) {
+            const sLow = s.name.toLowerCase();
+            if (textLower.includes(sLow) || (sLow.includes('soul land') && textLower.includes('soul land')) || (sLow.includes('battle through') && (textLower.includes('btth') || textLower.includes('battle through')))) {
+                const localRel = formatUtcToLocal(s.time);
+                const localSync = formatUtcToLocal(s.syncTime);
+                const matches = getLatestByKeyword(sLow.split(/[:\s]+/).filter(w => w.length > 2).slice(0, 2));
+                const latestNote = matches.length > 0 ? ` Latest on site: ${matches[0].label.replace(/^\[[^\]]+\]\s*/, '')} (${formatDate(matches[0].pubDate)}).` : '';
+                return {
+                    text: `${s.name} airs every ${dayEntry.day} at ${localRel} (on FallenAnime around ${localSync} local time).${latestNote}`,
+                    links: matches.slice(0, 2)
+                };
+            }
+        }
+    }
+
+    // 2. Today's release schedule questions
+    if (/\b(schedule|today|airing|releasing today|what.*release|when.*new)\b/i.test(textLower) && !textLower.includes('search')) {
+        const todayName = daysOfWeek[now.getDay()];
+        const todayObj = schedule.find(d => d.day === todayName);
+        if (todayObj && todayObj.series.length > 0) {
+            const listStr = todayObj.series.map(s => `${s.name} (${formatUtcToLocal(s.syncTime)})`).join(', ');
+            return {
+                text: `Today (${todayName}) releasing on FallenAnime: ${listStr}. Check the Latest Anime & Donghua carousels on Home too!`,
+                links: []
+            };
+        }
+        const activeDays = schedule.filter(d => d.series.length > 0).map(d => `${d.day}: ${d.series.map(x => x.name).join(', ')}`).join(' | ');
+        return {
+            text: `No Donghua is on today's (${todayName}) fixed broadcast slot, while Anime series sync every 15 mins! Weekly schedule: ${activeDays}`,
+            links: []
+        };
+    }
+
+    // 3. Player, mirror, quality, subtitles, comments, or resume help
+    if (/\b(mirror|player|slow|buffer|not working|broken|black screen|quality|1080|720|sharpen|resume|subtitle|sub|dub|comment)\b/i.test(textLower)) {
+        return {
+            text: "Player & Mirror tips: 1) Use the Mirror dropdown above the video (or 'Switch to Next Mirror') to jump from Blogger/Vidmoly/Dailymotion anytime. 2) Use the HD Quality & Picture Crispness bar under the player for Vivid/Ultra sharpness and 1080p preference. 3) Episode progress saves automatically so you resume right where you left off!",
+            links: []
+        };
+    }
+
+    // 4. Recommendations by genre or general request
+    if (/\b(recommend|suggest|best|top|what to watch|popular|isekai|action|cultivation|romance|mystery|new|latest)\b/i.test(textLower)) {
+        const animePool = typeof allAnimeVideos !== 'undefined' && Array.isArray(allAnimeVideos) ? allAnimeVideos : [];
+        const donghuaPool = typeof allVideos !== 'undefined' && Array.isArray(allVideos) ? allVideos : [];
+        const latestRequested = /\b(new|latest|recent|just uploaded)\b/i.test(textLower);
+        if (latestRequested && animePool.length > 0) {
+            const seen = new Set();
+            const picks = [];
+            for (const a of animePool) {
+                if (seen.has(a.seriesSlug)) continue;
+                seen.add(a.seriesSlug);
+                picks.push({ label: `[Anime] ${sanitizeTitle(a.title)}`, hash: getVideoHashUrl(a) });
+                if (picks.length >= 4) break;
+            }
+            return {
+                text: `Here are the latest Anime uploads out of ${animePool.length} Anime episodes (${donghuaPool.length} Donghua episodes available too):`,
+                links: picks
+            };
+        }
+        const genreKeywords = [];
+        if (textLower.includes('isekai')) genreKeywords.push('isekai', 'reincarnated', 'mushoku', 'slime', 'rezero', 'shield hero');
+        else if (textLower.includes('romance')) genreKeywords.push('horimiya', 'blue box', 'dress-up', 'fragrant', 'angel next door', 'happy marriage');
+        else if (textLower.includes('cultivation') || textLower.includes('donghua')) genreKeywords.push('perfect world', 'renegade immortal', 'battle through', 'swallowed star', 'shrouding the heavens');
+        else genreKeywords.push('solo leveling', 'frieren', 'jujutsu kaisen', 'shangri-la frontier', 'hells paradise', 'dandadan');
+
+        const recs = [];
+        const used = new Set();
+        const combined = textLower.includes('donghua') || textLower.includes('cultivation') ? donghuaPool : animePool;
+        for (const kw of genreKeywords) {
+            const hit = combined.find(v => (`${v.title || ''} ${v.series || ''}`.toLowerCase().includes(kw)));
+            if (hit && !used.has(hit.seriesSlug || hit.link)) {
+                used.add(hit.seriesSlug || hit.link);
+                recs.push({ label: `${hit._isAnime ? '[Anime]' : '[Donghua]'} ${sanitizeTitle(hit.title)}`, hash: getVideoHashUrl(hit) });
+            }
+            if (recs.length >= 4) break;
+        }
+        return {
+            text: recs.length > 0 ? "Top picks you can watch in HD right now on FallenAnime:" : "Check out Solo Leveling, Frieren, Perfect World, and Renegade Immortal right on the homepage!",
+            links: recs
+        };
+    }
+
+    // 5. Greetings
+    if (/^(hi|hello|hey|yo|sup|hola|salam|namaste)\b/i.test(textLower) && textLower.split(/\s+/).length <= 3) {
+        const aCount = typeof allAnimeVideos !== 'undefined' ? new Set(allAnimeVideos.map(x => x.seriesSlug)).size : 0;
+        const dCount = typeof allVideos !== 'undefined' ? allVideos.length : 0;
+        return {
+            text: `Hey there! Welcome to FallenAnime. Ask me to find any Anime (${aCount} series) or Donghua (${dCount} eps), check airing times (like "when is Perfect World"), recommend shows, or fix player issues!`,
+            links: []
+        };
+    }
+
+    // 6. Live catalog search fallback on meaningful words
+    const cleanedSearch = textLower
+        .replace(/@fallenbot|@bot/g, '')
+        .replace(/\b(find|search|where is|do you have|watch|give me|show me|link for|anime|donghua|episode|ep|please|pls|can you|want to|about|the|for|and|what|is)\b/g, ' ')
+        .trim();
+    const tokens = cleanedSearch.split(/\s+/).filter(t => t.length >= 3).slice(0, 4);
+    if (tokens.length > 0) {
+        const hits = getLatestByKeyword(tokens);
+        if (hits.length > 0) {
+            return {
+                text: `Found ${hits.length} match${hits.length > 1 ? 'es' : ''} on FallenAnime:`,
+                links: hits
+            };
+        }
+    }
+
+    return {
+        text: "I'm FallenBot! Try asking me things like: \"find Solo Leveling\", \"when does Perfect World air\", \"recommend an isekai anime\", \"latest episodes\", or \"player not working\".",
+        links: []
+    };
+}
+
 function initLiveChat() {
     const messagesArea = document.getElementById('chat-messages-area');
     const messageInput = document.getElementById('chat-message-input');
     const sendBtn = document.getElementById('chat-send-btn');
-    
+    const botToggleBtn = document.getElementById('chat-bot-toggle');
+    const quickActions = document.getElementById('chat-quick-actions');
+
     if (!messagesArea || !messageInput || !sendBtn) return;
-    
+
     let isLocalMode = false;
     let localMessages = [];
-    
-    // Helper to render a message
-    function appendMessage(username, text, timestamp, userId, isBot = false) {
-        let timeStr = "";
+    let botEnabled = safeLocalStorage.getItem('fallenbot_enabled') !== '0';
+
+    const syncBotToggleUi = () => {
+        if (!botToggleBtn) return;
+        botToggleBtn.classList.toggle('is-on', botEnabled);
+        botToggleBtn.setAttribute('aria-pressed', botEnabled ? 'true' : 'false');
+        botToggleBtn.textContent = botEnabled ? '🤖 Bot: ON' : '🤖 Bot: OFF';
+    };
+    syncBotToggleUi();
+
+    if (botToggleBtn) {
+        botToggleBtn.addEventListener('click', () => {
+            botEnabled = !botEnabled;
+            safeLocalStorage.setItem('fallenbot_enabled', botEnabled ? '1' : '0');
+            syncBotToggleUi();
+        });
+    }
+
+    function getOrCreateGuestNick() {
+        let nick = safeLocalStorage.getItem('chat_nickname');
+        if (!nick) {
+            nick = 'Guest_' + Math.floor(Math.random() * 900 + 100);
+            safeLocalStorage.setItem('chat_nickname', nick);
+        }
+        return nick;
+    }
+
+    function getOrCreateGuestId() {
+        let gid = safeLocalStorage.getItem('chat_guest_uid');
+        if (!gid) {
+            gid = 'guest_' + Math.random().toString(36).substring(2, 10);
+            safeLocalStorage.setItem('chat_guest_uid', gid);
+        }
+        return gid;
+    }
+
+    function appendMessage(username, text, timestamp, userId, isBot = false, links = []) {
+        let timeStr = '';
         if (timestamp) {
             const dateObj = new Date(timestamp);
             timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
-        
-        const isSelf = currentUser && currentUser.uid === userId;
-        
+
+        const myId = currentUser ? currentUser.uid : getOrCreateGuestId();
+        const isSelf = !isBot && userId === myId;
+
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message${isSelf ? ' self' : ''}${isBot ? ' bot-msg' : ''}`;
         msgDiv.innerHTML = `
@@ -4095,167 +4285,150 @@ function initLiveChat() {
             </div>
             <div class="chat-msg-body">${escapeHtml(text)}</div>
         `;
+
+        if (Array.isArray(links) && links.length > 0) {
+            const linksWrap = document.createElement('div');
+            linksWrap.className = 'chat-bot-links';
+            links.forEach(l => {
+                if (!l || !l.hash || !String(l.hash).startsWith('#watch')) return;
+                const a = document.createElement('a');
+                a.className = 'chat-bot-link-btn';
+                a.href = l.hash;
+                a.textContent = `▶ ${l.label}`;
+                a.addEventListener('click', () => {
+                    if (window.innerWidth <= 768 && chatDrawer) chatDrawer.classList.remove('active');
+                });
+                linksWrap.appendChild(a);
+            });
+            if (linksWrap.children.length > 0) msgDiv.appendChild(linksWrap);
+        }
+
         messagesArea.appendChild(msgDiv);
         messagesArea.scrollTop = messagesArea.scrollHeight;
     }
-    
+
     function loadLocalMessages() {
         try {
-            const stored = localStorage.getItem('local_chat_messages');
-            if (stored) {
-                localMessages = JSON.parse(stored);
-            }
+            const stored = safeLocalStorage.getItem('local_chat_messages');
+            localMessages = stored ? JSON.parse(stored) : [];
+            if (!Array.isArray(localMessages)) localMessages = [];
         } catch (e) {
             localMessages = [];
         }
-        
+
         messagesArea.innerHTML = '';
         if (localMessages.length === 0) {
-            messagesArea.innerHTML = '<div class="chat-system-message">Welcome to FallenAnime Chat! Connect with others or chat with our assistant bot 🤖.</div>';
-            setTimeout(() => {
-                appendMessage('FallenBot', 'Hello! I am FallenBot, your virtual anime assistant. How can I help you today?', Date.now(), 'bot', true);
-            }, 500);
+            messagesArea.innerHTML = '<div class="chat-system-message">Welcome to FallenAnime Chat! Ask FallenBot anything or chat with viewers.</div>';
+            appendMessage('FallenBot', 'Hi! Ask me for Anime/Donghua links, release schedules, recommendations, or player help anytime!', Date.now(), 'bot', true);
         } else {
             localMessages.forEach(m => {
-                appendMessage(m.username, m.text, m.timestamp, m.userId, m.isBot);
+                appendMessage(m.username, m.text, m.timestamp, m.userId, m.isBot, m.links || []);
             });
         }
     }
-    
+
     function enableLocalMode() {
         isLocalMode = true;
         loadLocalMessages();
         messageInput.disabled = false;
         sendBtn.disabled = false;
     }
-    
+
+    function saveLocalEntry(entry) {
+        localMessages.push(entry);
+        if (localMessages.length > 50) localMessages.shift();
+        safeLocalStorage.setItem('local_chat_messages', JSON.stringify(localMessages));
+    }
+
     function triggerBotResponse(userText, toFirebase = false) {
-        const textLower = userText.toLowerCase();
-        let reply = "";
-        
-        if (textLower.includes('help') || textLower.includes('how to') || textLower.includes('work')) {
-            reply = "I am here to help! You can watch episodes in the player, switch mirrors using the dropdown, or save anime to your favorites list.";
-        } else if (textLower.includes('hello') || textLower.includes('hi') || textLower.includes('hey') || textLower.includes('yo')) {
-            reply = "Hello fellow cultivator! Welcome to FallenAnime. What cultivation series are you watching today?";
-        } else if (textLower.includes('renegade') || textLower.includes('immortal') || textLower.includes('perfect world') || textLower.includes('herding gods') || textLower.includes('shrouding') || textLower.includes('throne of seal')) {
-            reply = "That's an absolute masterpiece! Top tier action and incredible storylines. You can find all the latest subbed episodes right here!";
-        } else if (textLower.includes('mirror') || textLower.includes('player') || textLower.includes('slow') || textLower.includes('buffer') || textLower.includes('not working') || textLower.includes('broken')) {
-            reply = "If a mirror is buffering or down, please try switching players via the dropdown above the video. We recommend Dailymotion first! You can also use the high-speed download links at the bottom of the page.";
-        } else if (textLower.includes('thank') || textLower.includes('nice') || textLower.includes('good') || textLower.includes('great')) {
-            reply = "You're welcome! Happy to assist you. Enjoy your anime! 🎬";
-        } else if (textLower.includes('latest') || textLower.includes('new ep') || textLower.includes('when')) {
-            reply = "New episodes are synced automatically as soon as subbers release them. Check out the schedule tab for release days!";
-        } else {
-            reply = "I am FallenBot, your AI helper! Let me know if you need any recommendations or help navigating the site.";
-        }
-        
+        const res = buildFallenBotResponse(userText);
         setTimeout(async () => {
             const timestamp = Date.now();
-            if (toFirebase) {
+            if (toFirebase && typeof db !== 'undefined' && db) {
                 try {
                     await db.collection('chat_messages').add({
                         userId: 'bot',
                         username: 'FallenBot',
-                        text: reply,
+                        text: res.text,
+                        links: Array.isArray(res.links) ? res.links : [],
                         timestamp: firebase.firestore.FieldValue.serverTimestamp(),
                         isBot: true
                     });
+                    return;
                 } catch (e) {
-                    console.error("Failed to send bot response to Firebase:", e);
+                    console.warn('Firestore bot reply failed, rendering locally:', e);
                 }
-            } else {
-                appendMessage('FallenBot', reply, timestamp, 'bot', true);
-                localMessages.push({ username: 'FallenBot', text: reply, timestamp: timestamp, userId: 'bot', isBot: true });
-                if (localMessages.length > 50) localMessages.shift();
-                localStorage.setItem('local_chat_messages', JSON.stringify(localMessages));
             }
-        }, 1200);
+            appendMessage('FallenBot', res.text, timestamp, 'bot', true, res.links);
+            saveLocalEntry({ username: 'FallenBot', text: res.text, timestamp, userId: 'bot', isBot: true, links: res.links });
+        }, 350);
     }
-    
-    // 1. Initialize Firebase or Fallback to Local Mode
+
+    // 1. Initialize Firebase chat room or fallback cleanly to local mode
     if (typeof firebase === 'undefined' || !db) {
         enableLocalMode();
     } else {
         const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        
         db.collection('chat_messages')
             .where('timestamp', '>=', oneDayAgo)
             .orderBy('timestamp', 'asc')
             .onSnapshot((snapshot) => {
                 messagesArea.innerHTML = '';
-                
-                if (snapshot.empty) {
-                    messagesArea.innerHTML = '<div class="chat-system-message">No messages in the last 24 hours. Start the conversation!</div>';
-                    // Show a welcome tip from the bot locally
-                    appendMessage('FallenBot', 'Welcome! Ask me any questions or chat with other viewers! (Tag me with @bot to ask me questions).', Date.now(), 'bot', true);
-                    return;
-                }
-                
+                let renderedCount = 0;
+
                 snapshot.forEach((doc) => {
                     const data = doc.data();
-                    if (!data.text || data.isEpComment || data.epKey) return;
-                    
+                    if (!data || !data.text || data.isEpComment || data.epKey) return;
                     const t = data.timestamp ? (data.timestamp.toDate ? data.timestamp.toDate().getTime() : data.timestamp) : Date.now();
-                    appendMessage(data.username || 'Guest', data.text, t, data.userId, data.isBot);
+                    appendMessage(data.username || 'Guest', data.text, t, data.userId, !!data.isBot, Array.isArray(data.links) ? data.links : []);
+                    renderedCount++;
                 });
-                
+
+                if (renderedCount === 0) {
+                    messagesArea.innerHTML = '<div class="chat-system-message">Start a conversation or ask FallenBot anything below!</div>';
+                    appendMessage('FallenBot', 'Hello! Ask me for any Anime or Donghua series, airing schedules, recommendations, or player help.', Date.now(), 'bot', true);
+                }
                 messagesArea.scrollTop = messagesArea.scrollHeight;
             }, (error) => {
-                console.error("Firestore chat subscription error, switching to local mode:", error);
+                console.warn('Firestore chat subscription error, switching to local mode:', error);
                 enableLocalMode();
             });
     }
-        
-    // 2. Setup Message Sender Action
-    async function handleSend() {
-        const text = messageInput.value.trim();
+
+    // 2. Send Message Handler (no blocking window.prompt popup)
+    async function handleSend(overrideText = null) {
+        const text = (typeof overrideText === 'string' ? overrideText : messageInput.value).trim();
         if (!text) return;
-        
-        let username = "Guest";
-        let userId = "guest_" + Math.random().toString(36).substring(2, 9);
-        
+
+        let username = 'Guest';
+        let userId = getOrCreateGuestId();
         if (currentUser) {
             username = currentUser.displayName || currentUser.email.split('@')[0];
             userId = currentUser.uid;
         } else {
-            const storedNick = localStorage.getItem('chat_nickname');
-            if (storedNick) {
-                username = storedNick;
-            } else {
-                const nick = prompt("Enter a nickname to chat:", "Guest_" + Math.floor(Math.random() * 900 + 100));
-                if (nick && nick.trim()) {
-                    username = nick.trim().substring(0, 20);
-                    localStorage.setItem('chat_nickname', username);
-                } else {
-                    return; // Cancel
-                }
-            }
+            username = getOrCreateGuestNick();
         }
-        
-        messageInput.value = '';
+
+        if (typeof overrideText !== 'string') messageInput.value = '';
         const timestamp = Date.now();
-        
+        const shouldReply = botEnabled || text.toLowerCase().includes('@bot') || text.toLowerCase().includes('@fallenbot');
+
         if (isLocalMode) {
             appendMessage(username, text, timestamp, userId, false);
-            localMessages.push({ username, text, timestamp, userId, isBot: false });
-            if (localMessages.length > 50) localMessages.shift();
-            localStorage.setItem('local_chat_messages', JSON.stringify(localMessages));
-            
-            triggerBotResponse(text, false);
+            saveLocalEntry({ username, text, timestamp, userId, isBot: false });
+            if (shouldReply) triggerBotResponse(text, false);
         } else {
+            let savedToFirebase = false;
             try {
                 await db.collection('chat_messages').add({
-                    userId: userId,
-                    username: username,
-                    text: text,
+                    userId,
+                    username,
+                    text,
                     timestamp: firebase.firestore.FieldValue.serverTimestamp(),
                     isBot: false
                 });
-                
-                if (text.toLowerCase().includes('@bot') || text.toLowerCase().includes('@fallenbot')) {
-                    triggerBotResponse(text, true);
-                }
-                
+                savedToFirebase = true;
+
                 const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
                 const oldQuery = await db.collection('chat_messages').where('timestamp', '<', cutoff).limit(10).get();
                 if (!oldQuery.empty) {
@@ -4264,20 +4437,31 @@ function initLiveChat() {
                     await batch.commit();
                 }
             } catch (err) {
-                console.error("Failed to send chat message:", err);
+                console.warn('Failed to send chat message to Firestore, displaying locally:', err);
                 appendMessage(username, text, timestamp, userId, false);
+                saveLocalEntry({ username, text, timestamp, userId, isBot: false });
+            }
+
+            if (shouldReply) {
+                triggerBotResponse(text, savedToFirebase);
             }
         }
     }
-    
-    sendBtn.addEventListener('click', handleSend);
-    messageInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            handleSend();
-        }
-    });
-}
 
+    sendBtn.addEventListener('click', () => handleSend());
+    messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleSend();
+    });
+
+    if (quickActions) {
+        quickActions.addEventListener('click', (e) => {
+            const btn = e.target.closest('.chat-quick-chip');
+            if (!btn) return;
+            const p = btn.getAttribute('data-prompt');
+            if (p) handleSend(p);
+        });
+    }
+}
 // Reorders mirrors to strictly prioritize Dailymotion and English Sub for fast, reliable playback
 function reorderMirrors(mirrors) {
     if (!mirrors || !Array.isArray(mirrors)) return [];
