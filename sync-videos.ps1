@@ -873,9 +873,15 @@ foreach ($item in $newItems) {
         
         # Prefer real page publish timestamp so older/gap-filled episodes never jump to the top as "new"
         $pubDate = ""
-        if ($html -match '<meta property="article:published_time" content="([^"]+)"') {
+        if ($html -match '<meta[^>]+property=["'']article:published_time["''][^>]+content=["'']([^"'']+)["'']') {
+            $pubDate = $Matches[1]
+        } elseif ($html -match '<meta[^>]+content=["'']([^"'']+)["''][^>]+property=["'']article:published_time["'']') {
             $pubDate = $Matches[1]
         } elseif ($html -match '"datePublished"\s*:\s*"([^"]+)"') {
+            $pubDate = $Matches[1]
+        } elseif ($html -match '<time[^>]+(?:entry-date|published)[^>]+datetime=["'']([^"'']+)["'']') {
+            $pubDate = $Matches[1]
+        } elseif ($html -match '<time[^>]+datetime=["'']([^"'']+)["'']') {
             $pubDate = $Matches[1]
         } elseif ($item.pubDate) {
             $pubDate = $item.pubDate

@@ -541,9 +541,21 @@ if ($SyncCompleted -and $CompletedSeriesLimit -gt 0) {
                 if ($epHtml -match '<meta property="og:image" content="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
                     $epThumb = $Matches[1].Trim()
                 }
-                $pubDate = (Get-Date).ToString('R')
-                if ($epHtml -match '"datePublished":"([^"]+)"') {
-                    try { $pubDate = ([datetime]$Matches[1]).ToString('R') } catch {}
+                $rawDateStr = ''
+                if ($epHtml -match '<meta[^>]+property=["'']article:published_time["''][^>]+content=["'']([^"'']+)["'']') {
+                    $rawDateStr = $Matches[1]
+                } elseif ($epHtml -match '<meta[^>]+content=["'']([^"'']+)["''][^>]+property=["'']article:published_time["'']') {
+                    $rawDateStr = $Matches[1]
+                } elseif ($epHtml -match '"datePublished"\s*:\s*"([^"]+)"') {
+                    $rawDateStr = $Matches[1]
+                } elseif ($epHtml -match '<time[^>]+(?:entry-date|published)[^>]+datetime=["'']([^"'']+)["'']') {
+                    $rawDateStr = $Matches[1]
+                } elseif ($epHtml -match '<time[^>]+datetime=["'']([^"'']+)["'']') {
+                    $rawDateStr = $Matches[1]
+                }
+                $pubDate = [DateTimeOffset]::UtcNow.UtcDateTime.ToString('r', [System.Globalization.CultureInfo]::InvariantCulture)
+                if ($rawDateStr) {
+                    try { $pubDate = ([DateTimeOffset]::Parse($rawDateStr)).UtcDateTime.ToString('r', [System.Globalization.CultureInfo]::InvariantCulture) } catch {}
                 }
 
                 $sObj.updatedAt = $pubDate
