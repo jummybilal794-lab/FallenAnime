@@ -119,6 +119,32 @@ if (Test-Path $animeCatPath) {
         }
     }
     Assert-True ($missingAnimeSeries -eq 0) "Every anime/catalog.json entry resolves to an existing anime/series/*.json exact case (missing=$missingAnimeSeries)"
+
+    $animeThumbsDir = [System.IO.Path]::Combine($repoRoot, 'anime', 'thumbnails')
+    $corruptAnimeThumbs = 0
+    $exactAnimeThumbSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+    if (Test-Path $animeThumbsDir) {
+        foreach ($tf in [System.IO.Directory]::GetFiles($animeThumbsDir)) {
+            $hdr = [System.IO.File]::ReadAllBytes($tf)
+            $ok = ($hdr.Length -ge 12) -and (
+                ($hdr[0] -eq 0xFF -and $hdr[1] -eq 0xD8 -and $hdr[2] -eq 0xFF) -or
+                ($hdr[0] -eq 0x89 -and $hdr[1] -eq 0x50 -and $hdr[2] -eq 0x4E -and $hdr[3] -eq 0x47) -or
+                ($hdr[0] -eq 0x47 -and $hdr[1] -eq 0x49 -and $hdr[2] -eq 0x46) -or
+                ($hdr[0] -eq 0x52 -and $hdr[1] -eq 0x49 -and $hdr[2] -eq 0x46 -and $hdr[3] -eq 0x46 -and $hdr[8] -eq 0x57 -and $hdr[9] -eq 0x45 -and $hdr[10] -eq 0x42 -and $hdr[11] -eq 0x50)
+            )
+            if (-not $ok) { $corruptAnimeThumbs++ }
+            [void]$exactAnimeThumbSet.Add("anime/thumbnails/$([System.IO.Path]::GetFileName($tf))")
+        }
+    }
+    Assert-True ($corruptAnimeThumbs -eq 0) "All anime/thumbnails/ files have valid binary image headers (corrupt=$corruptAnimeThumbs)"
+
+    $missingAnimeThumbs = 0
+    foreach ($a in $animeCat) {
+        if (-not $a.thumbnail -or -not $a.thumbnail.StartsWith('anime/thumbnails/') -or -not $exactAnimeThumbSet.Contains($a.thumbnail)) {
+            $missingAnimeThumbs++
+        }
+    }
+    Assert-True ($missingAnimeThumbs -eq 0) "Every anime/catalog.json entry resolves to an existing local anime/thumbnails/ file exact case (missing=$missingAnimeThumbs)"
 }
 
 Write-Host "`n=== 6. Checking Active Dailymotion Player ID Reachability ==="

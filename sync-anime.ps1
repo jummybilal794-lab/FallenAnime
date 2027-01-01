@@ -13,14 +13,91 @@ $repoRoot = $PSScriptRoot
 $animeDir = Join-Path $repoRoot 'anime'
 $seriesDir = Join-Path $animeDir 'series'
 $animeCatalogPath = Join-Path $animeDir 'catalog.json'
+$animeThumbsDir = Join-Path $animeDir 'thumbnails'
 $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
 
 if (-not (Test-Path $animeDir)) { New-Item -ItemType Directory -Path $animeDir -Force | Out-Null }
 if (-not (Test-Path $seriesDir)) { New-Item -ItemType Directory -Path $seriesDir -Force | Out-Null }
+if (-not (Test-Path $animeThumbsDir)) { New-Item -ItemType Directory -Path $animeThumbsDir -Force | Out-Null }
 
 function Log-Anime([string]$msg) {
     $ts = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
     Write-Host "[$ts] $msg"
+}
+
+function Test-AnimeImageHeader([byte[]]$bytes) {
+    if (-not $bytes -or $bytes.Length -lt 512) { return $null }
+    if ($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xD8 -and $bytes[2] -eq 0xFF) { return 'jpg' }
+    if ($bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50 -and $bytes[2] -eq 0x4E -and $bytes[3] -eq 0x47) { return 'png' }
+    if ($bytes[0] -eq 0x47 -and $bytes[1] -eq 0x49 -and $bytes[2] -eq 0x46) { return 'gif' }
+    if ($bytes[0] -eq 0x52 -and $bytes[1] -eq 0x49 -and $bytes[2] -eq 0x46 -and $bytes[3] -eq 0x46 -and $bytes[8] -eq 0x57 -and $bytes[9] -eq 0x45 -and $bytes[10] -eq 0x42 -and $bytes[11] -eq 0x50) { return 'webp' }
+    return $null
+}
+
+function Save-LocalAnimeThumbnail([string]$slug, [string[]]$candidateUrls, [string]$seriesTitle) {
+    if (-not $slug) { return '' }
+    foreach ($ext in @('jpg', 'png', 'webp', 'gif')) {
+        $existing = Join-Path $animeThumbsDir "$slug.$ext"
+        if (Test-Path $existing) {
+            try {
+                if (Test-AnimeImageHeader ([System.IO.File]::ReadAllBytes($existing))) {
+                    return "anime/thumbnails/$slug.$ext"
+                }
+            } catch {}
+        }
+    }
+    $urls = New-Object System.Collections.ArrayList
+    foreach ($u in $candidateUrls) {
+        if ($u -and $u -match '^https?://' -and $u -notmatch 'logo|icon|favicon') {
+            [void]$urls.Add($u)
+            if ($u -match '^https?://i\d+\.wp\.com/(.+)$') {
+                [void]$urls.Add(("https://$($Matches[1])" -replace '\?.*$', ''))
+            }
+        }
+    }
+    foreach ($u in $urls) {
+        try {
+            $req = [System.Net.HttpWebRequest]::Create($u)
+            $req.Method = 'GET'
+            $req.UserAgent = $ua
+            $req.Timeout = 12000
+            $req.AllowAutoRedirect = $true
+            if ($u -match 'animenosub\.to') { $req.Referer = 'https://animenosub.to/' }
+            elseif ($u -match 'anitaku\.io') { $req.Referer = 'https://anitaku.io/' }
+            $resp = $req.GetResponse()
+            $ms = New-Object System.IO.MemoryStream
+            $resp.GetResponseStream().CopyTo($ms)
+            $bytes = $ms.ToArray()
+            $ms.Dispose()
+            $resp.Close()
+            $ext = Test-AnimeImageHeader $bytes
+            if ($ext) {
+                [System.IO.File]::WriteAllBytes((Join-Path $animeThumbsDir "$slug.$ext"), $bytes)
+                return "anime/thumbnails/$slug.$ext"
+            }
+        } catch {}
+    }
+    if ($seriesTitle) {
+        try {
+            $body = @{
+                query     = 'query ($search: String) { Media(search: $search, type: ANIME) { coverImage { extraLarge large } } }'
+                variables = @{ search = $seriesTitle }
+            } | ConvertTo-Json -Compress
+            $al = Invoke-RestMethod -Uri 'https://graphql.anilist.co' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 8
+            $alUrl = if ($al.data.Media.coverImage.extraLarge) { [string]$al.data.Media.coverImage.extraLarge } else { [string]$al.data.Media.coverImage.large }
+            if ($alUrl) {
+                $wc = New-Object System.Net.WebClient
+                $wc.Headers.Add('User-Agent', $ua)
+                $bytes = $wc.DownloadData($alUrl)
+                $ext = Test-AnimeImageHeader $bytes
+                if ($ext) {
+                    [System.IO.File]::WriteAllBytes((Join-Path $animeThumbsDir "$slug.$ext"), $bytes)
+                    return "anime/thumbnails/$slug.$ext"
+                }
+            }
+        } catch {}
+    }
+    return ''
 }
 
 function Normalize-PlainText([string]$text) {
@@ -364,7 +441,11 @@ foreach ($src in $sources) {
 
             # Update / merge series file
             $seriesObj = Load-SeriesFile $parsedInfo.seriesSlug $parsedInfo.series
-            if ($thumb -and (-not $seriesObj.thumbnail -or $thumb -match 'i\d+\.wp\.com')) {
+            $localThumb = Save-LocalAnimeThumbnail $parsedInfo.seriesSlug @($seriesObj.thumbnail, $thumb) $parsedInfo.series
+            if ($localThumb) {
+                $seriesObj.thumbnail = $localThumb
+                $thumb = $localThumb
+            } elseif ($thumb -and (-not $seriesObj.thumbnail -or $thumb -match 'i\d+\.wp\.com')) {
                 $seriesObj.thumbnail = $thumb
             }
             if ($genres.Count -gt $seriesObj.categories.Count) {
@@ -503,6 +584,8 @@ if ($SyncCompleted -and $CompletedSeriesLimit -gt 0) {
             } elseif ($sHtml -match '(?s)<div class="thumb">.*?<img[^>]+(?:data-lazy-src|data-src|src)="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
                 $sObj.thumbnail = $Matches[1].Trim()
             }
+            $localCompThumb = Save-LocalAnimeThumbnail $sSlug @($sObj.thumbnail) $sObj.series
+            if ($localCompThumb) { $sObj.thumbnail = $localCompThumb }
             if ($sHtml -match '(?s)<div class="genxed">(.*?)</div>') {
                 $gList = New-Object System.Collections.ArrayList
                 [void]$gList.Add('Anime')
@@ -538,7 +621,7 @@ if ($SyncCompleted -and $CompletedSeriesLimit -gt 0) {
                 }
                 $epInfo = Get-AnimeSeriesAndEp $epTitle $epLink
                 $epThumb = $sObj.thumbnail
-                if ($epHtml -match '<meta property="og:image" content="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
+                if (-not $epThumb -and $epHtml -match '<meta property="og:image" content="([^"]+)"' -and $Matches[1] -notmatch 'logo|icon') {
                     $epThumb = $Matches[1].Trim()
                 }
                 $rawDateStr = ''
@@ -637,7 +720,7 @@ foreach ($entry in $existingCatalog) {
 foreach ($entry in $byKey.Values) {
     if ($entry.seriesSlug -and $seriesCache.ContainsKey($entry.seriesSlug)) {
         $sObj = $seriesCache[$entry.seriesSlug]
-        if (-not $entry.thumbnail -and $sObj.thumbnail) { $entry.thumbnail = $sObj.thumbnail }
+        if ($sObj.thumbnail -and ($sObj.thumbnail.StartsWith('anime/thumbnails/') -or -not $entry.thumbnail)) { $entry.thumbnail = $sObj.thumbnail }
         foreach ($ep in $sObj.episodes) {
             if ([double]$ep.epNum -eq [double]$entry.epNum -and $ep.epNum -gt 0) {
                 $entry.mirrorCount = @($ep.mirrors).Count

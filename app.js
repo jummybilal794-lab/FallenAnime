@@ -167,15 +167,28 @@ window.handleImageError = function(img) {
     const attempts = parseInt(img.dataset.failCount || '0', 10);
     img.dataset.failCount = attempts + 1;
     
-    // Tier 1: If it was loading from local thumbnails/, try jsDelivr CDN
+    // Tier 1: If it was loading from local anime/thumbnails/ or thumbnails/, try jsDelivr CDN
     if (attempts === 0 && currentSrc.includes('animenosub.to/') && !currentSrc.includes('wp.com')) { img.src = currentSrc.replace(/^https?:\/\/animenosub\.to\//i, 'https://i0.wp.com/animenosub.to/'); return; }
+    if (attempts === 0 && currentSrc.includes('anime/thumbnails/')) {
+        const file = currentSrc.split('anime/thumbnails/').pop().split('?')[0];
+        img.src = 'https://cdn.jsdelivr.net/gh/jummybilal794-lab/FallenAnime@main/anime/thumbnails/' + file;
+        return;
+    }
     if (attempts === 0 && currentSrc.includes('thumbnails/')) {
         const file = currentSrc.split('/').pop().split('?')[0];
         img.src = 'https://cdn.jsdelivr.net/gh/jummybilal794-lab/FallenAnime@main/thumbnails/' + file;
         return;
     }
     
-    // Tier 2: Try known local series thumbnail by alt/title before logo fallback
+    // Tier 2: Try known local anime series thumbnail or Donghua series thumbnail by title before logo fallback
+    const slugAttr = img.dataset ? img.dataset.seriesSlug : '';
+    if (attempts <= 1 && slugAttr && typeof allAnimeVideos !== 'undefined') {
+        const matchAnime = allAnimeVideos.find(v => v.seriesSlug === slugAttr && v.thumbnail && v.thumbnail.includes('anime/thumbnails/'));
+        if (matchAnime && !currentSrc.endsWith(matchAnime.thumbnail)) {
+            img.src = matchAnime.thumbnail;
+            return;
+        }
+    }
     if (attempts <= 1 && img.alt && typeof getFallbackThumbnailForTitle === 'function') {
         const seriesThumb = getFallbackThumbnailForTitle(img.alt);
         if (seriesThumb && !currentSrc.endsWith(seriesThumb)) {
@@ -949,7 +962,7 @@ function renderCatalogGridEpisodes() {
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
-                <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
+                <img src="${video.thumbnail || 'logo.png'}" data-series-slug="${video.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${watchedBadge}
                 ${topBadge}
                 ${progressOverlayHtml}
@@ -1027,7 +1040,7 @@ function renderCatalogGridAnime() {
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
-                <img src="${series.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
+                <img src="${series.thumbnail || 'logo.png'}" data-series-slug="${series.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${seriesBadge}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">Sub &amp; HD</span>
@@ -4481,7 +4494,7 @@ function renderPopularAnimeCarousel() {
 
         card.innerHTML = `
             <div class="card-thumb-wrapper">
-                <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
+                <img src="${video.thumbnail || 'logo.png'}" data-series-slug="${video.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 <span class="card-badge-top-left card-badge-anime">ANIME</span>
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">${subBadge}</span>
@@ -4659,7 +4672,7 @@ function renderAnimeSidebarList(seriesSlug, seriesTitle, seriesThumb, episodes, 
         const progBar = pct > 0 ? `<div class="sidebar-progress-track"><div class="sidebar-progress-fill" style="width:${pct}%"></div></div>` : '';
         item.innerHTML = `
             <div class="sidebar-item-thumb">
-                <img src="${ep.thumbnail || seriesThumb || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}">
+                <img src="${ep.thumbnail || seriesThumb || 'logo.png'}" data-series-slug="${seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}">
             </div>
             <div class="sidebar-item-details">
                 <h4 class="sidebar-item-title" style="${isCurrent ? 'color: var(--accent-blue)' : ''}">${sanitizedTitle}</h4>
@@ -4744,7 +4757,7 @@ function renderHeroSpotlight() {
                         </div>
                     </div>
                     <div class="hero-poster-wrap">
-                        <img src="${item.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}">
+                        <img src="${item.thumbnail || 'logo.png'}" data-series-slug="${item.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}">
                     </div>
                 </div>
                 <div class="hero-dots">${dotsHtml}</div>
