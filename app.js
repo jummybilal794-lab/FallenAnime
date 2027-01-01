@@ -3189,6 +3189,8 @@ function initAuth() {
                     }
                     
                     if (commentFormContainer) commentFormContainer.style.display = 'block';
+                    const commentGuestRow = document.getElementById('comment-guest-row');
+                    if (commentGuestRow) commentGuestRow.style.display = 'none';
                     if (commentLoginPrompt) commentLoginPrompt.style.display = 'none';
                     
                     // Fetch favorites and history from Firestore
@@ -3201,8 +3203,10 @@ function initAuth() {
                     if (navHistory) navHistory.style.display = 'none';
                     if (navbarUserAvatar) navbarUserAvatar.textContent = "👤";
                     
-                    if (commentFormContainer) commentFormContainer.style.display = 'none';
-                    if (commentLoginPrompt) commentLoginPrompt.style.display = 'block';
+                    if (commentFormContainer) commentFormContainer.style.display = 'block';
+                    const commentGuestRow = document.getElementById('comment-guest-row');
+                    if (commentGuestRow) commentGuestRow.style.display = 'flex';
+                    if (commentLoginPrompt) commentLoginPrompt.style.display = 'inline';
                     
                     // Fall back to local storage
                     loadFromLocalStorage();
@@ -3668,7 +3672,10 @@ function getCurrentVideo() {
             return allVideos[index];
         }
     }
-    return null;
+    if (hash.startsWith('#watch?anime=') && currentDetailedVideo) {
+        return currentDetailedVideo;
+    }
+    return currentDetailedVideo || null;
 }
 
 // Save & Sync favorites list
@@ -3851,95 +3858,186 @@ function renderPaginationControls(totalPages) {
 // Global Firestore Comments Listener unsubscriber pointer
 let commentsUnsubscribe = null;
 
-// Fetch and listen to comments for a specific episode in real-time
+function getSafeEpisodeCommentKey(videoLink) {
+    const raw = String(videoLink || '').trim();
+    if (!raw) return 'ep_default';
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+        hash ^= raw.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    const slug = raw.replace(/^https?:\/\/[^/]+/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64);
+    return `ep_${(hash >>> 0).toString(16)}_${slug}`;
+}
+
+function getCommentViewerIdentity() {
+    if (currentUser) {
+        return {
+            uid: currentUser.uid,
+            username: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Member'),
+            avatar: currentUser.photoURL || ''
+        };
+    }
+    let guestUid = safeLocalStorage.getItem('fallenanime_guest_uid');
+    if (!guestUid) {
+        guestUid = 'guest_' + Math.random().toString(36).slice(2, 10);
+        safeLocalStorage.setItem('fallenanime_guest_uid', guestUid);
+    }
+    const nameInput = document.getElementById('comment-guest-name');
+    const typed = nameInput ? nameInput.value.trim() : '';
+    let nick = typed || safeLocalStorage.getItem('chat_nickname') || 'Viewer';
+    if (typed) safeLocalStorage.setItem('chat_nickname', typed.slice(0, 24));
+    return { uid: guestUid, username: nick.slice(0, 24), avatar: '' };
+}
+
+function renderCommentItems(commentsList, items, epKey, allowCloudDelete) {
+    const heading = document.getElementById('comments-heading');
+    if (heading) {
+        heading.textContent = items.length > 0 ? `Discussion & Comments (${items.length})` : 'Discussion & Comments';
+    }
+    commentsList.innerHTML = '';
+    if (!items || items.length === 0) {
+        commentsList.innerHTML = `<p class="no-comments-prompt">No comments yet. Be the first to share your thoughts!</p>`;
+        return;
+    }
+
+    const myUid = getCommentViewerIdentity().uid;
+    items.forEach((comment) => {
+        const card = document.createElement('div');
+        card.className = 'comment-card';
+        const uname = escapeHtml(comment.username || 'Viewer');
+        let avatarHtml = '';
+        if (comment.avatar && typeof comment.avatar === 'string' && comment.avatar.startsWith('http')) {
+            avatarHtml = `<div class="comment-avatar"><img src="${escapeHtml(comment.avatar)}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;"></div>`;
+        } else {
+            const initials = (comment.username || 'V').trim().charAt(0).toUpperCase() || 'V';
+            avatarHtml = `<div class="comment-avatar">${escapeHtml(initials)}</div>`;
+        }
+
+        const tsMs = comment.createdAtMs || (comment.timestamp && comment.timestamp.seconds ? comment.timestamp.seconds * 1000 : Date.now());
+        const formattedDate = new Date(tsMs).toLocaleString();
+        const canDelete = comment.uid && comment.uid === myUid;
+
+        card.innerHTML = `
+            ${avatarHtml}
+            <div class="comment-content">
+                <div class="comment-header">
+                    <span class="comment-username">${uname}</span>
+                    <span class="comment-date">${formattedDate}</span>
+                    ${canDelete ? `<button type="button" class="comment-delete-btn" data-doc-id="${escapeHtml(comment.id || '')}">Delete</button>` : ''}
+                </div>
+                <p class="comment-body">${escapeHtml(comment.body)}</p>
+            </div>
+        `;
+
+        const delBtn = card.querySelector('.comment-delete-btn');
+        if (delBtn) {
+            delBtn.addEventListener('click', async () => {
+                if (allowCloudDelete && db && comment.id && !comment.id.startsWith('local_')) {
+                    try { await db.collection('chat_messages').doc(comment.id).delete(); } catch {}
+                }
+                const localKey = `fallenanime_ep_comments_${epKey}`;
+                try {
+                    const arr = JSON.parse(safeLocalStorage.getItem(localKey) || '[]').filter(x => x.id !== comment.id);
+                    safeLocalStorage.setItem(localKey, JSON.stringify(arr));
+                    if (!allowCloudDelete) renderCommentItems(commentsList, arr, epKey, false);
+                } catch {}
+            });
+        }
+        commentsList.appendChild(card);
+    });
+}
+
+// Fetch and listen to comments for a specific episode in real-time (stored in shared Firestore chat_messages by epKey without timestamp so Live Chat stays separate)
 function loadCommentsForEpisode(videoLink) {
     const commentsList = document.getElementById('comments-list');
     if (!commentsList) return;
-    
-    // Unsubscribe from previous listener if active
+
     if (commentsUnsubscribe) {
         commentsUnsubscribe();
         commentsUnsubscribe = null;
     }
-    
+
+    const epKey = getSafeEpisodeCommentKey(videoLink);
+    const localKey = `fallenanime_ep_comments_${epKey}`;
+    const guestInput = document.getElementById('comment-guest-name');
+    if (guestInput && !guestInput.value) {
+        const savedNick = safeLocalStorage.getItem('chat_nickname');
+        if (savedNick) guestInput.value = savedNick;
+    }
+
+    const loadLocalFallback = () => {
+        let localArr = [];
+        try { localArr = JSON.parse(safeLocalStorage.getItem(localKey) || '[]'); } catch { localArr = []; }
+        if (!Array.isArray(localArr)) localArr = [];
+        localArr.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        renderCommentItems(commentsList, localArr, epKey, false);
+    };
+
     if (!db) {
-        commentsList.innerHTML = `<p class="no-comments-prompt">Comments are only available when Firebase is configured.</p>`;
+        loadLocalFallback();
         return;
     }
-    
-    // Hash or encode the link to create a safe document ID
-    const episodeId = btoa(videoLink).replace(/=/g, '').substring(0, 100);
-    
+
     commentsList.innerHTML = `<div class="loading-comments" style="text-align: center; color: var(--text-secondary); padding: 1rem 0;">Loading comments...</div>`;
-    
-    // Query comments ordered by timestamp descending (newest comments first)
-    commentsUnsubscribe = db.collection('episodes').doc(episodeId).collection('comments')
-        .orderBy('timestamp', 'desc')
+
+    commentsUnsubscribe = db.collection('chat_messages')
+        .where('epKey', '==', epKey)
         .onSnapshot((snapshot) => {
-            commentsList.innerHTML = '';
-            
-            if (snapshot.empty) {
-                commentsList.innerHTML = `<p class="no-comments-prompt">No comments yet. Be the first to share your thoughts!</p>`;
-                return;
-            }
-            
+            const list = [];
             snapshot.forEach((doc) => {
-                const comment = doc.data();
-                const card = document.createElement('div');
-                card.className = 'comment-card';
-                
-                let avatarHtml = '';
-                if (comment.avatar) {
-                    if (comment.avatar.startsWith('http')) {
-                        avatarHtml = `<div class="comment-avatar"><img src="${comment.avatar}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;"></div>`;
-                    } else {
-                        avatarHtml = `<div class="comment-avatar">${comment.avatar}</div>`;
-                    }
-                } else {
-                    const initials = comment.username ? comment.username.charAt(0).toUpperCase() : '?';
-                    avatarHtml = `<div class="comment-avatar">${initials}</div>`;
-                }
-                
-                const formattedDate = comment.timestamp ? new Date(comment.timestamp.seconds * 1000).toLocaleString() : 'Just now';
-                
-                card.innerHTML = `
-                    ${avatarHtml}
-                    <div class="comment-content">
-                        <div class="comment-header">
-                            <span class="comment-username">${comment.username || 'Anonymous User'}</span>
-                            <span class="comment-date">🕒 ${formattedDate}</span>
-                        </div>
-                        <p class="comment-body">${escapeHtml(comment.body)}</p>
-                    </div>
-                `;
-                commentsList.appendChild(card);
+                const d = doc.data();
+                if (d && d.body) list.push({ id: doc.id, ...d });
             });
+            list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            renderCommentItems(commentsList, list, epKey, true);
         }, (error) => {
-            console.error("Firestore comments subscription failed:", error);
-            commentsList.innerHTML = `<p class="no-comments-prompt">Failed to load comments: ${error.message}</p>`;
+            console.warn("Cloud comments unavailable, switching to local store:", error);
+            loadLocalFallback();
         });
 }
 
-// Post a new comment
+// Post a new comment (works for both signed-in users and guests)
 async function postCommentForEpisode(videoLink, content) {
-    if (!db || !currentUser) return;
-    
-    const episodeId = btoa(videoLink).replace(/=/g, '').substring(0, 100);
-    const username = currentUser.displayName || currentUser.email.split('@')[0];
-    const userAvatar = currentUser.photoURL || "👤";
-    
-    try {
-        await db.collection('episodes').doc(episodeId).collection('comments').add({
-            username: username,
-            uid: currentUser.uid,
-            body: content,
-            avatar: userAvatar,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
-        });
-    } catch (err) {
-        console.error("Failed to post comment:", err);
-        alert("Failed to post comment: " + err.message);
+    const epKey = getSafeEpisodeCommentKey(videoLink);
+    const identity = getCommentViewerIdentity();
+    const noteEl = document.getElementById('comment-status-note');
+    const createdAtMs = Date.now();
+    const payload = {
+        epKey: epKey,
+        isEpComment: true,
+        username: identity.username,
+        uid: identity.uid,
+        body: content,
+        avatar: identity.avatar,
+        createdAtMs: createdAtMs
+    };
+
+    if (db) {
+        try {
+            await db.collection('chat_messages').add(payload);
+            if (noteEl) {
+                noteEl.textContent = 'Comment posted!';
+                setTimeout(() => { if (noteEl.textContent === 'Comment posted!') noteEl.textContent = ''; }, 2500);
+            }
+            return;
+        } catch (err) {
+            console.warn("Cloud comment write failed, saving locally:", err);
+        }
     }
+
+    const localKey = `fallenanime_ep_comments_${epKey}`;
+    try {
+        const arr = JSON.parse(safeLocalStorage.getItem(localKey) || '[]');
+        arr.unshift({ id: 'local_' + createdAtMs, ...payload });
+        safeLocalStorage.setItem(localKey, JSON.stringify(arr.slice(0, 100)));
+        const commentsList = document.getElementById('comments-list');
+        if (commentsList) renderCommentItems(commentsList, arr, epKey, false);
+        if (noteEl) {
+            noteEl.textContent = 'Saved locally!';
+            setTimeout(() => { if (noteEl.textContent === 'Saved locally!') noteEl.textContent = ''; }, 2500);
+        }
+    } catch {}
 }
 
 // Simple HTML Escaper helper
@@ -4082,7 +4180,7 @@ function initLiveChat() {
                 
                 snapshot.forEach((doc) => {
                     const data = doc.data();
-                    if (!data.text) return;
+                    if (!data.text || data.isEpComment || data.epKey) return;
                     
                     const t = data.timestamp ? (data.timestamp.toDate ? data.timestamp.toDate().getTime() : data.timestamp) : Date.now();
                     appendMessage(data.username || 'Guest', data.text, t, data.userId, data.isBot);
@@ -4206,15 +4304,17 @@ function reorderMirrors(mirrors) {
             const isDubOnly = /\bdub\b/i.test(label) && !/\bsub\b/i.test(label);
             const langBonus = isDubOnly ? -200 : 150;
             if (fullText.includes('vidmoly')) {
-                score += 3500 + langBonus;
-            } else if (fullText.includes('blogger.com')) {
-                score += 3000 + langBonus;
-            } else if (fullText.includes('bysesayeveum')) {
-                score += 2900 + langBonus;
+                score += 3600 + langBonus;
+            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
+                score += 3400 + langBonus;
+            } else if (fullText.includes('bysesayeveum') || fullText.includes('filemoon')) {
+                score += 3300 + langBonus;
             } else if (fullText.includes('vidaraa') || fullText.includes('vidara')) {
-                score += 2800 + langBonus;
+                score += 3200 + langBonus;
             } else if (fullText.includes('animegg.org')) {
-                score += 2600 + langBonus;
+                score += 2900 + langBonus;
+            } else if (fullText.includes('blogger.com')) {
+                score += 2400 + langBonus;
             } else {
                 score += 2200 + langBonus;
             }
@@ -5062,6 +5162,11 @@ function ensureDailymotionSdk(playerId) {
     return dmSdkPromises[pid];
 }
 
+function updateActiveQualityBadge(text) {
+    const b = document.getElementById('active-quality-badge');
+    if (b && text) b.textContent = text;
+}
+
 function applyDailymotionQuality(player) {
     if (!player || typeof player.setQuality !== 'function') return;
     try {
@@ -5073,11 +5178,14 @@ function applyDailymotionQuality(player) {
                     const numeric = list.map(q => parseInt(q, 10)).filter(n => !isNaN(n)).sort((a, b) => b - a);
                     const picked = numeric.find(n => n <= target) || numeric[0];
                     if (picked) {
-                        player.setQuality(String(picked));
+                        const cur = parseInt(state.videoQuality || '0', 10);
+                        if (cur !== picked) player.setQuality(String(picked));
+                        updateActiveQualityBadge(`${picked}p HD`);
                         return;
                     }
                 }
                 player.setQuality(String(target));
+                updateActiveQualityBadge(`Target ${target}p`);
             }).catch(() => {
                 try { player.setQuality(String(target)); } catch {}
             });
@@ -5142,7 +5250,21 @@ function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo
 
             const onQualities = () => applyDailymotionQuality(player);
             const evs = dm.events || {};
+            updateActiveQualityBadge(`Target ${userPreferredQuality}p`);
             player.on(evs.VIDEO_QUALITIESREADY || 'qualitiesavailable', onQualities);
+            player.on(evs.VIDEO_PLAYING || 'playing', onQualities);
+            player.on(evs.PLAY || 'play', onQualities);
+            player.on(evs.VIDEO_QUALITYCHANGE || 'qualitychange', (st) => {
+                const cur = parseInt(st?.videoQuality || '0', 10);
+                const list = Array.isArray(st?.videoQualitiesList) ? st.videoQualitiesList : [];
+                const target = parseInt(userPreferredQuality || '1080', 10);
+                if (cur > 0) updateActiveQualityBadge(`${cur}p HD`);
+                if (list.length > 0 && cur > 0) {
+                    const numeric = list.map(q => parseInt(q, 10)).filter(n => !isNaN(n)).sort((a, b) => b - a);
+                    const best = numeric.find(n => n <= target) || numeric[0];
+                    if (best && cur < best) player.setQuality(String(best));
+                }
+            });
             player.on(evs.VIDEO_START || 'start', () => {
                 applyDailymotionQuality(player);
                 if (resumeSec >= 8 && !didAutoSeek && typeof player.seek === 'function') {

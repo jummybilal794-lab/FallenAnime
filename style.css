@@ -3517,15 +3517,76 @@ body::before {
 
 .player-container[data-enhance="vivid"] iframe,
 .player-container[data-enhance="vivid"] video {
-    filter: contrast(1.06) saturate(1.14) brightness(1.03);
+    filter: url(#fa-hd-sharpen) contrast(1.08) saturate(1.08) brightness(0.99);
 }
 .player-container[data-enhance="pop"] iframe,
 .player-container[data-enhance="pop"] video {
-    filter: contrast(1.11) saturate(1.22) brightness(1.04);
+    filter: url(#fa-ultra-sharpen) contrast(1.12) saturate(1.14) brightness(0.98);
 }
 .player-container[data-enhance="cinema"] iframe,
 .player-container[data-enhance="cinema"] video {
-    filter: contrast(1.08) saturate(1.06) brightness(0.97);
+    filter: url(#fa-hd-sharpen) contrast(1.10) saturate(1.04) brightness(0.96);
+}
+
+.quality-live-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 999px;
+    padding: 3px 9px;
+    letter-spacing: 0.02em;
+}
+.comment-guest-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 0.6rem;
+}
+.comment-guest-input {
+    flex: 1 1 220px;
+    max-width: 300px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 0.45rem 0.8rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+}
+.comment-guest-input:focus {
+    outline: none;
+    border-color: var(--accent-red);
+}
+.comment-login-inline {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+.comment-login-inline a {
+    color: var(--accent-red);
+    font-weight: 700;
+    text-decoration: underline;
+}
+.comment-status-note {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+.comment-delete-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.comment-delete-btn:hover {
+    color: #fff;
+    border-color: var(--accent-red);
+    background: rgba(229, 9, 20, 0.2);
 }
 
 .player-enhance-bar {
