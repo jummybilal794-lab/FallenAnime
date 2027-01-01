@@ -1,0 +1,21 @@
+{
+  "name": "FallenAnime",
+  "short_name": "FallenAnime",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0b10",
+  "theme_color": "#e50914",
+  "icons": [
+    {
+      "src": "icon-512.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png?v=4",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
