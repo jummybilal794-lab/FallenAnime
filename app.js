@@ -5117,29 +5117,6 @@ let heroSpotlightIdx = 0;
 
 function renderHeroSpotlight() {
     if (!heroSpotlight) return;
-    heroSpotlight.dataset.ready = '1';
-    if (window.location.hash.startsWith('#watch')) {
-        heroSpotlight.style.display = 'none';
-        return;
-    }
-    heroSpotlight.style.display = 'block';
-    heroSpotlight.innerHTML = `
-        <div class="hero-card is-anime">
-            <div class="hero-backdrop" style="background-image: url('logo.png');"></div>
-            <div class="hero-scrim"></div>
-            <div class="hero-content">
-                <div class="hero-info">
-                    <span class="hero-pill anime">TODAY'S SPOTLIGHT</span>
-                    <h1 class="hero-title">ADNAN ; YES IM A WOMAN</h1>
-                    <div class="hero-meta-row">
-                        <span class="hero-meta-chip">Today's Spotlight</span>
-                        <span class="hero-meta-chip">FallenAnime</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `;
-    return;
     const picks = [];
 
     // Pick top featured Anime & Donghua releases with valid covers
