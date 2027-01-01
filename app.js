@@ -5147,22 +5147,254 @@ function renderHeroSpotlight() {
     heroSpotlight.style.display = 'block';
 
     if (heroSpotlightTimer) clearInterval(heroSpotlightTimer);
-    const backdropItem = picks[0];
     heroSpotlight.innerHTML = `
-        <div class="hero-card is-anime">
-            <div class="hero-backdrop" style="background-image: url('${backdropItem.thumbnail || 'logo.png'}');"></div>
-            <div class="hero-scrim"></div>
+        <style>
+            @keyframes wajidSnowFall {
+                0% { transform: translateY(-18px) translateX(0) rotate(0deg); opacity: 0; }
+                15% { opacity: 0.9; }
+                85% { opacity: 0.85; }
+                100% { transform: translateY(360px) translateX(18px) rotate(360deg); opacity: 0; }
+            }
+            @keyframes olafBob {
+                0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+                50% { transform: translateY(-7px) rotate(1.5deg); }
+            }
+            @keyframes heartBeat {
+                0%, 100% { transform: scale(1); }
+                25% { transform: scale(1.18); }
+                50% { transform: scale(1.04); }
+                75% { transform: scale(1.15); }
+            }
+            @keyframes glowShimmer {
+                0%, 100% { box-shadow: 0 24px 60px -15px rgba(244, 63, 94, 0.45), 0 0 42px -10px rgba(251, 191, 36, 0.35), inset 0 0 36px rgba(244, 63, 94, 0.14); }
+                50% { box-shadow: 0 24px 65px -12px rgba(236, 72, 153, 0.55), 0 0 54px -8px rgba(251, 191, 36, 0.48), inset 0 0 44px rgba(251, 191, 36, 0.16); }
+            }
+            .wajid-spotlight-card {
+                background: radial-gradient(circle at 18% 20%, rgba(244, 63, 94, 0.28), transparent 48%),
+                            radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.22), transparent 46%),
+                            radial-gradient(circle at 52% 90%, rgba(251, 191, 36, 0.18), transparent 52%),
+                            linear-gradient(135deg, #160917 0%, #1c102b 48%, #0f172a 100%) !important;
+                border: 1.5px solid rgba(251, 191, 36, 0.45) !important;
+                animation: glowShimmer 3.8s ease-in-out infinite;
+                min-height: 340px;
+            }
+            .wajid-snow-layer {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                overflow: hidden;
+                z-index: 1;
+            }
+            .wajid-flake {
+                position: absolute;
+                top: -15px;
+                color: #f8fafc;
+                text-shadow: 0 0 8px rgba(186, 230, 253, 0.9);
+                animation: wajidSnowFall linear infinite;
+                user-select: none;
+            }
+            .wajid-hero-title {
+                background: linear-gradient(90deg, #fff1f2 0%, #fda4af 35%, #fde68a 70%, #ffffff 100%);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                filter: drop-shadow(0 4px 18px rgba(244, 63, 94, 0.55));
+                -webkit-line-clamp: unset !important;
+                margin-bottom: 0.75rem !important;
+                letter-spacing: 0.5px;
+            }
+            .wajid-heart {
+                display: inline-block;
+                -webkit-text-fill-color: #fb7185;
+                animation: heartBeat 1.5s ease-in-out infinite;
+            }
+            .wajid-quotes-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+                gap: 0.7rem;
+                margin: 0.85rem 0 1rem;
+            }
+            .wajid-quote-box {
+                background: rgba(255, 255, 255, 0.07);
+                border: 1px solid rgba(253, 164, 175, 0.32);
+                border-left: 3px solid #fb7185;
+                backdrop-filter: blur(10px);
+                border-radius: 12px;
+                padding: 0.65rem 0.85rem;
+                font-size: 0.84rem;
+                line-height: 1.45;
+                color: #ffe4e6;
+                font-style: italic;
+            }
+            .wajid-olaf-stage {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: flex-end;
+                gap: 0.75rem;
+                z-index: 2;
+            }
+            .wajid-olaf-wrap {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                animation: olafBob 3.2s ease-in-out infinite;
+            }
+            .wajid-olaf-wrap.second {
+                animation-delay: 0.9s;
+            }
+            .wajid-speech {
+                background: linear-gradient(135deg, #fffbeb, #ffe4e6);
+                color: #881337;
+                font-size: 0.72rem;
+                font-weight: 800;
+                padding: 0.35rem 0.65rem;
+                border-radius: 12px;
+                border: 1.5px solid #fbbf24;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+                margin-bottom: 6px;
+                text-align: center;
+                max-width: 155px;
+                line-height: 1.25;
+            }
+            .wajid-ny-banner {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(244, 63, 94, 0.26));
+                border: 1px solid rgba(251, 191, 36, 0.55);
+                color: #fef3c7;
+                padding: 0.36rem 0.9rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 800;
+                letter-spacing: 0.7px;
+                margin-bottom: 0.7rem;
+            }
+            @media (max-width: 820px) {
+                .wajid-spotlight-card .hero-content {
+                    flex-direction: column;
+                    align-items: center;
+                    text-align: center;
+                    padding: 1.35rem 1.1rem;
+                }
+                .wajid-olaf-stage {
+                    justify-content: center;
+                }
+            }
+        </style>
+        <div class="hero-card wajid-spotlight-card">
+            <div class="wajid-snow-layer" aria-hidden="true">
+                <span class="wajid-flake" style="left:4%;font-size:14px;animation-duration:5.5s;animation-delay:0s;">❄</span>
+                <span class="wajid-flake" style="left:11%;font-size:18px;animation-duration:7.2s;animation-delay:1.1s;">❅</span>
+                <span class="wajid-flake" style="left:19%;font-size:12px;animation-duration:6.1s;animation-delay:2.4s;">✦</span>
+                <span class="wajid-flake" style="left:28%;font-size:16px;animation-duration:5.8s;animation-delay:0.6s;">❄</span>
+                <span class="wajid-flake" style="left:37%;font-size:13px;animation-duration:7.5s;animation-delay:1.8s;">❆</span>
+                <span class="wajid-flake" style="left:46%;font-size:19px;animation-duration:6.4s;animation-delay:0.3s;">❄</span>
+                <span class="wajid-flake" style="left:55%;font-size:13px;animation-duration:5.9s;animation-delay:2.9s;">✦</span>
+                <span class="wajid-flake" style="left:64%;font-size:17px;animation-duration:6.9s;animation-delay:1.4s;">❅</span>
+                <span class="wajid-flake" style="left:73%;font-size:14px;animation-duration:5.2s;animation-delay:0.8s;">❄</span>
+                <span class="wajid-flake" style="left:82%;font-size:18px;animation-duration:7.1s;animation-delay:2.1s;">❆</span>
+                <span class="wajid-flake" style="left:90%;font-size:13px;animation-duration:6.0s;animation-delay:0.4s;">❄</span>
+                <span class="wajid-flake" style="left:96%;font-size:15px;animation-duration:6.6s;animation-delay:1.6s;">✦</span>
+            </div>
             <div class="hero-content">
                 <div class="hero-info">
-                    <span class="hero-pill anime">TODAY'S SPOTLIGHT</span>
-                    <h1 class="hero-title">WAJID IS MADLY IN LOVE WITH MEHAK</h1>
-                    <div class="hero-meta-row">
-                        <span class="hero-meta-chip">Special Spotlight</span>
-                        <span class="hero-meta-chip">5-Minute Feature</span>
+                    <span class="wajid-ny-banner">🎆 TODAY'S SPOTLIGHT • HAPPY NEW YEAR 2027 🥂✨</span>
+                    <h1 class="hero-title wajid-hero-title">
+                        <span class="wajid-heart">❤️</span> WAJID IS MADLY IN LOVE WITH MEHAK <span class="wajid-heart">❤️</span>
+                    </h1>
+                    <div class="wajid-quotes-grid">
+                        <div class="wajid-quote-box">
+                            “In every season, every year, and every heartbeat — my heart chooses only you, Mehak.” 💖
+                        </div>
+                        <div class="wajid-quote-box">
+                            “A brand-new year begins, yet my favorite forever stays the same: falling deeper in love with you every day.” ✨🌹
+                        </div>
+                    </div>
+                    <div class="hero-meta-row" style="margin-bottom:0;">
+                        <span class="hero-meta-chip" style="border-color:rgba(251,191,36,0.4);color:#fef3c7;">⛄ Olaf &amp; Snow Wishes</span>
+                        <span class="hero-meta-chip" style="border-color:rgba(244,63,94,0.45);color:#ffe4e6;">💕 Endless Love • 2027</span>
+                        <span class="hero-meta-chip" style="border-color:rgba(125,211,252,0.4);color:#e0f2fe;">❄️ 10-Minute Special Feature</span>
                     </div>
                 </div>
-                <div class="hero-poster-wrap">
-                    <img src="${backdropItem.thumbnail || 'logo.png'}" data-series-slug="${backdropItem.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="Today's Spotlight">
+                <div class="wajid-olaf-stage">
+                    <div class="wajid-olaf-wrap">
+                        <div class="wajid-speech">Happy New Year, Wajid &amp; Mehak! 🎆⛄</div>
+                        <svg width="112" height="156" viewBox="0 0 120 165" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Snow Olaf waving Happy New Year">
+                            <!-- Twig hair -->
+                            <path d="M58 22 L53 8 M60 22 L60 6 M63 22 L68 9" stroke="#6b3e26" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- Bottom snowball -->
+                            <ellipse cx="60" cy="128" rx="34" ry="28" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Middle snowball -->
+                            <ellipse cx="60" cy="86" rx="24" ry="20" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Twig arms -->
+                            <path d="M36 84 L12 68 M12 68 L6 62 M12 68 L8 74" stroke="#6b3e26" stroke-width="3.2" stroke-linecap="round"/>
+                            <path d="M84 84 L108 66 M108 66 L114 60 M108 66 L113 72" stroke="#6b3e26" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- Cozy red New Year scarf -->
+                            <path d="M39 68 Q60 76 81 68 L83 75 Q60 83 37 75 Z" fill="#e11d48"/>
+                            <path d="M68 73 L76 95 L66 97 L61 76 Z" fill="#be123c"/>
+                            <!-- Coal buttons -->
+                            <circle cx="60" cy="88" r="3.5" fill="#1e293b"/>
+                            <circle cx="60" cy="116" r="4" fill="#1e293b"/>
+                            <circle cx="60" cy="132" r="4" fill="#1e293b"/>
+                            <!-- Head -->
+                            <ellipse cx="60" cy="46" rx="21" ry="23" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Eyes -->
+                            <ellipse cx="52" cy="40" rx="4.2" ry="5.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+                            <ellipse cx="68" cy="40" rx="4.2" ry="5.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+                            <circle cx="53" cy="40" r="2.2" fill="#0f172a"/>
+                            <circle cx="67" cy="40" r="2.2" fill="#0f172a"/>
+                            <!-- Carrot nose -->
+                            <polygon points="60,44 79,48 60,51" fill="#f97316"/>
+                            <!-- Rosy cheeks -->
+                            <circle cx="46" cy="50" r="3.2" fill="#fda4af" opacity="0.75"/>
+                            <circle cx="74" cy="50" r="3.2" fill="#fda4af" opacity="0.75"/>
+                            <!-- Happy buck-tooth smile -->
+                            <path d="M49 54 Q60 64 71 54 Z" fill="#1e293b"/>
+                            <rect x="56" y="54" width="8" height="3.5" rx="1" fill="#ffffff"/>
+                            <!-- Mini sign in hand -->
+                            <rect x="0" y="42" width="26" height="17" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+                            <text x="13" y="53" text-anchor="middle" fill="#9f1239" font-size="7" font-weight="800">2027!</text>
+                        </svg>
+                    </div>
+                    <div class="wajid-olaf-wrap second">
+                        <div class="wajid-speech">Some people are worth melting for! ❤️❄️</div>
+                        <svg width="104" height="148" viewBox="0 0 120 165" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Snow Olaf cheering for love">
+                            <!-- Sparkle party hat -->
+                            <polygon points="60,3 45,27 75,27" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5"/>
+                            <circle cx="60" cy="3" r="3.5" fill="#fb7185"/>
+                            <!-- Bottom snowball -->
+                            <ellipse cx="60" cy="128" rx="33" ry="27" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Middle snowball -->
+                            <ellipse cx="60" cy="87" rx="23" ry="19" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Twig arms forming celebration -->
+                            <path d="M37 85 L15 72 M15 72 L10 66 M15 72 L11 78" stroke="#6b3e26" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M83 85 L106 70 M106 70 L112 64 M106 70 L111 76" stroke="#6b3e26" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Cozy cyan winter scarf -->
+                            <path d="M40 69 Q60 77 80 69 L82 76 Q60 84 38 76 Z" fill="#0284c7"/>
+                            <path d="M46 74 L39 95 L48 97 L54 77 Z" fill="#0369a1"/>
+                            <!-- Coal buttons -->
+                            <circle cx="60" cy="89" r="3.3" fill="#1e293b"/>
+                            <circle cx="60" cy="117" r="3.8" fill="#1e293b"/>
+                            <circle cx="60" cy="133" r="3.8" fill="#1e293b"/>
+                            <!-- Head -->
+                            <ellipse cx="60" cy="48" rx="20" ry="22" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+                            <!-- Eyes -->
+                            <ellipse cx="52" cy="42" rx="4" ry="5.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+                            <ellipse cx="68" cy="42" rx="4" ry="5.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+                            <circle cx="53" cy="42" r="2.1" fill="#0f172a"/>
+                            <circle cx="67" cy="42" r="2.1" fill="#0f172a"/>
+                            <!-- Carrot nose pointing left-ish -->
+                            <polygon points="60,46 42,50 60,52" fill="#f97316"/>
+                            <!-- Rosy cheeks -->
+                            <circle cx="46" cy="52" r="3" fill="#fda4af" opacity="0.8"/>
+                            <circle cx="74" cy="52" r="3" fill="#fda4af" opacity="0.8"/>
+                            <!-- Smile -->
+                            <path d="M50 56 Q60 65 70 56 Z" fill="#1e293b"/>
+                            <rect x="56" y="56" width="8" height="3.2" rx="1" fill="#ffffff"/>
+                            <!-- Floating heart above -->
+                            <text x="95" y="45" font-size="18">💖</text>
+                        </svg>
+                    </div>
                 </div>
             </div>
         </div>
