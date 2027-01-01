@@ -945,7 +945,7 @@ function renderCatalogGridEpisodes() {
         
         const isWatched = userWatched.includes(video.link);
         const watchedBadge = isWatched ? `<span class="card-badge-watched">${String.fromCharCode(0x2713)} Watched</span>` : '';
-        const progressOverlayHtml = getCardProgressOverlayHtml(video);
+        const progressOverlayHtml = (activeNavFilter === 'History') ? getCardProgressOverlayHtml(video) : '';
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
@@ -1021,11 +1021,6 @@ function renderCatalogGridAnime() {
         
         const formattedDate = formatDate(series.pubDate);
         const titleClean = series.name;
-        const seriesKey = getSeriesResumeKeyFromInfo(series._isAnime, series.seriesSlug, series.name);
-        const savedSeriesResume = seriesResumeMap[seriesKey];
-        const resumeBadgeHtml = (savedSeriesResume && savedSeriesResume.epNum)
-            ? `<span class="card-badge-resume">Resume Ep ${savedSeriesResume.epNum}</span>`
-            : '';
         
         const card = document.createElement('div');
         card.className = series._isAnime ? 'video-card anime-series-card anime-card' : 'video-card anime-series-card';
@@ -1034,7 +1029,6 @@ function renderCatalogGridAnime() {
             <div class="card-thumb-wrapper">
                 <img src="${series.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${seriesBadge}
-                ${resumeBadgeHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">Sub &amp; HD</span>
             </div>
@@ -1049,9 +1043,7 @@ function renderCatalogGridAnime() {
         card.addEventListener('click', () => {
             if (series._isAnime && series.seriesSlug) {
                 const sorted = [...series.episodes].sort((a, b) => (a.epNum || 0) - (b.epNum || 0));
-                const startEp = (savedSeriesResume && savedSeriesResume.epNum)
-                    ? savedSeriesResume.epNum
-                    : (sorted[0] ? (sorted[0].epNum || 0) : 0);
+                const startEp = sorted[0] ? (sorted[0].epNum || 0) : 0;
                 window.location.hash = `#watch?anime=${encodeURIComponent(series.seriesSlug)}&ep=${startEp}`;
                 return;
             }
@@ -3089,13 +3081,11 @@ function renderPopularCarousel() {
         
         const epText = extractEpisodeText(video.title);
         const sanitizedTitle = sanitizeTitle(video.title);
-        const progressOverlayHtml = getCardProgressOverlayHtml(video);
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}" loading="lazy">
                 <span class="card-badge-top-left">ONA</span>
-                ${progressOverlayHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">Sub</span>
             </div>
@@ -4388,13 +4378,11 @@ function renderPopularAnimeCarousel() {
         const titleClean = sanitizeTitle(video.title);
         const isDub = /\bdub\b/i.test(video.title || '');
         const subBadge = isDub ? 'Sub & Dub' : (video.mirrorCount > 1 ? `${video.mirrorCount} Mirrors` : 'HD Sub');
-        const progressOverlayHtml = getCardProgressOverlayHtml(video);
 
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 <span class="card-badge-top-left card-badge-anime">ANIME</span>
-                ${progressOverlayHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">${subBadge}</span>
             </div>
