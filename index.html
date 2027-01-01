@@ -59,7 +59,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=3.0.0">
+    <link rel="stylesheet" href="style.css?v=3.1.0">
 </head>
 <body>
     <!-- Top Header -->
@@ -122,10 +122,46 @@
                 <div class="watch-main">
                     <!-- Video player element -->
                     <div class="player-wrapper">
-                        <div class="player-container" id="player-container">
+                        <div class="player-container" id="player-container" data-enhance="vivid">
                             <div class="player-placeholder">
                                 <p>Select an episode or mirror to begin playback.</p>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality, Visual Enhancer & Theater Control Bar -->
+                    <div class="player-enhance-bar" id="player-enhance-bar">
+                        <div class="enhance-group">
+                            <span class="enhance-label">Quality:</span>
+                            <select id="stream-quality-select" class="enhance-select" aria-label="Preferred Video Quality">
+                                <option value="1080">HD Max (1080p)</option>
+                                <option value="720">HD (720p)</option>
+                                <option value="480">Standard (480p)</option>
+                            </select>
+                        </div>
+                        <div class="enhance-group" id="picture-enhance-group" role="group" aria-label="Picture Enhancement">
+                            <span class="enhance-label">Enhance:</span>
+                            <button type="button" class="enhance-pill" data-enhance="off" title="Original Unfiltered Video">Original</button>
+                            <button type="button" class="enhance-pill active" data-enhance="vivid" title="Crisp Contrast &amp; Color Boost">Vivid HD</button>
+                            <button type="button" class="enhance-pill" data-enhance="pop" title="Vibrant Anime Color Boost">Anime Pop</button>
+                            <button type="button" class="enhance-pill" data-enhance="cinema" title="Deep Dark Contrast">Cinema</button>
+                        </div>
+                        <div class="enhance-group enhance-actions">
+                            <button type="button" class="enhance-pill" id="btn-theater-mode" title="Toggle Theater Mode">Theater</button>
+                        </div>
+                    </div>
+
+                    <!-- Resume Progress Bar -->
+                    <div class="resume-status-bar" id="resume-status-bar" style="display: none;">
+                        <div class="resume-status-left">
+                            <span class="resume-badge" id="resume-badge-text">Saved at 0:00</span>
+                            <span class="resume-hint" id="resume-hint-text">Resumes automatically where you left off</span>
+                        </div>
+                        <div class="resume-status-actions">
+                            <button type="button" class="resume-action-btn" id="btn-resume-minus" title="Adjust saved position -30s">-30s</button>
+                            <button type="button" class="resume-action-btn" id="btn-resume-plus" title="Adjust saved position +30s">+30s</button>
+                            <button type="button" class="resume-action-btn" id="btn-resume-restart" title="Restart episode from 0:00">Restart 0:00</button>
+                            <button type="button" class="resume-action-btn primary" id="btn-resume-complete" title="Mark episode as completed">Mark Watched</button>
                         </div>
                     </div>
                     
@@ -238,6 +274,17 @@
 
         <!-- Featured Dynamic Hero Spotlight -->
         <section class="hero-spotlight" id="hero-spotlight" style="display: none;"></section>
+
+        <!-- Continue Watching Section -->
+        <section class="popular-section continue-watching-section" id="continue-watching-section" style="display: none;">
+            <div class="popular-header-row">
+                <h2 class="section-title">Continue Watching</h2>
+                <button type="button" class="btn-explore-anime" id="btn-clear-continue">Clear Progress</button>
+            </div>
+            <div class="popular-carousel continue-watching-carousel" id="continue-watching-carousel">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
 
         <!-- Daily Schedule Section -->
         <section class="schedule-section" id="schedule-section">
@@ -549,6 +596,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-    <script src="app.js?v=3.4.3"></script>
+    <script src="app.js?v=3.5.0"></script>
 </body>
 </html>

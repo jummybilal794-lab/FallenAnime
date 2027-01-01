@@ -142,12 +142,15 @@ const chatDrawer = document.getElementById('chat-drawer');
 
 // Initialization
 document.addEventListener('DOMContentLoaded', () => {
+    loadPlaybackProgress();
+    initEnhancerAndResumeControls();
     initAuth();
     loadDatabase();
     setupEventListeners();
     checkSyncStatusOnStart();
     initChatCounter();
     initLiveChat();
+    renderContinueWatchingSection();
     
     // Admin mode check to display Sync Hub button
     if (window.location.search.includes('admin=true') || window.location.hash.includes('admin')) {
@@ -942,12 +945,14 @@ function renderCatalogGridEpisodes() {
         
         const isWatched = userWatched.includes(video.link);
         const watchedBadge = isWatched ? `<span class="card-badge-watched">${String.fromCharCode(0x2713)} Watched</span>` : '';
+        const progressOverlayHtml = getCardProgressOverlayHtml(video);
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${watchedBadge}
                 ${topBadge}
+                ${progressOverlayHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">${subBadge}</span>
             </div>
@@ -1016,6 +1021,11 @@ function renderCatalogGridAnime() {
         
         const formattedDate = formatDate(series.pubDate);
         const titleClean = series.name;
+        const seriesKey = getSeriesResumeKeyFromInfo(series._isAnime, series.seriesSlug, series.name);
+        const savedSeriesResume = seriesResumeMap[seriesKey];
+        const resumeBadgeHtml = (savedSeriesResume && savedSeriesResume.epNum)
+            ? `<span class="card-badge-resume">Resume Ep ${savedSeriesResume.epNum}</span>`
+            : '';
         
         const card = document.createElement('div');
         card.className = series._isAnime ? 'video-card anime-series-card anime-card' : 'video-card anime-series-card';
@@ -1024,6 +1034,7 @@ function renderCatalogGridAnime() {
             <div class="card-thumb-wrapper">
                 <img src="${series.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 ${seriesBadge}
+                ${resumeBadgeHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">Sub &amp; HD</span>
             </div>
@@ -1038,7 +1049,9 @@ function renderCatalogGridAnime() {
         card.addEventListener('click', () => {
             if (series._isAnime && series.seriesSlug) {
                 const sorted = [...series.episodes].sort((a, b) => (a.epNum || 0) - (b.epNum || 0));
-                const startEp = sorted[0] ? (sorted[0].epNum || 0) : 0;
+                const startEp = (savedSeriesResume && savedSeriesResume.epNum)
+                    ? savedSeriesResume.epNum
+                    : (sorted[0] ? (sorted[0].epNum || 0) : 0);
                 window.location.hash = `#watch?anime=${encodeURIComponent(series.seriesSlug)}&ep=${startEp}`;
                 return;
             }
@@ -1221,6 +1234,8 @@ function showWatchView(index, scroll = true) {
     schemaScript.textContent = JSON.stringify(videoSchema, null, 2);
     
     // Hide home sections
+    const cwSec = document.getElementById('continue-watching-section');
+    if (cwSec) cwSec.style.display = 'none';
     scheduleSection.style.display = 'none';
     popularSection.style.display = 'none';
     if (popularAnimeSection) popularAnimeSection.style.display = 'none';
@@ -1628,6 +1643,7 @@ function showWatchView(index, scroll = true) {
 
 // Hide watch section
 function hideWatchView() {
+    stopPlaybackTracking();
     watchSection.style.display = 'none';
     if (catalogHeading && catalogHeading.textContent === 'Browse More Episodes') catalogHeading.textContent = 'Latest Release';
     playerContainer.innerHTML = `
@@ -1637,6 +1653,7 @@ function hideWatchView() {
     `;
     
     // Show home sections
+    renderContinueWatchingSection();
     scheduleSection.style.display = 'block';
     popularSection.style.display = 'block';
     if (popularAnimeSection && allAnimeVideos.length > 0) popularAnimeSection.style.display = 'block';
@@ -1865,11 +1882,13 @@ function prepareEmbedHtml(rawHtml) {
 function loadMirrorPlayer(mirror, videoTitle) {
     if (!mirror) return;
     
-    // Clear any active auto-switch timers
+    // Clear any active auto-switch timers and prior playback tracking
+    stopPlaybackTracking();
     if (autoSwitchInterval) {
         clearInterval(autoSwitchInterval);
         autoSwitchInterval = null;
     }
+    applyPictureEnhancementMode(userPictureMode);
     
     // If this mirror is a placeholder, check if there's another non-placeholder mirror available
     if (isPlaceholderMirror(mirror)) {
@@ -1893,15 +1912,29 @@ function loadMirrorPlayer(mirror, videoTitle) {
         return;
     }
     
-    // Inject mirror html safely with Dailymotion player/referrer normalization
+    const activeVideo = currentDetailedVideo;
+    const resumeSec = activeVideo ? getSavedResumeSeconds(activeVideo) : 0;
     const rawEmbedHtml = mirror.embedHtml || '';
+    const candidateUrl = extractEmbedSrcUrl(rawEmbedHtml, mirror.embedUrl);
+    const safeUrl = normalizeMirrorUrl(candidateUrl);
+    const dmVideoId = isDailymotionEmbedUrl(safeUrl) ? extractDailymotionVideoId(safeUrl) : null;
+
+    if (dmVideoId) {
+        mountDailymotionPlayerWithSdk(safeUrl, dmVideoId, videoTitle, activeVideo, resumeSec);
+        return;
+    }
+
+    // Non-Dailymotion embed: inject with normalized URL + resume/HD query support where safe
     if (rawEmbedHtml) {
-        playerContainer.innerHTML = prepareEmbedHtml(rawEmbedHtml);
-    } else if (mirror.embedUrl) {
-        const safeUrl = normalizeMirrorUrl(mirror.embedUrl);
-        const refPolicy = getIframeReferrerPolicy(safeUrl);
+        const prepared = prepareEmbedHtml(rawEmbedHtml).replace(/(<iframe\b[^>]*\bsrc\s*=\s*)(["'])([^"']+)\2/gi, (m, pre, q, u) => {
+            return `${pre}${q}${applyResumeAndQualityToUrl(u, resumeSec)}${q}`;
+        });
+        playerContainer.innerHTML = prepared;
+    } else if (safeUrl) {
+        const enhancedUrl = applyResumeAndQualityToUrl(safeUrl, resumeSec);
+        const refPolicy = getIframeReferrerPolicy(enhancedUrl);
         const refAttr = refPolicy ? ` referrerpolicy="${refPolicy}"` : '';
-        playerContainer.innerHTML = `<iframe src="${safeUrl}"${refAttr} frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; web-share"></iframe>`;
+        playerContainer.innerHTML = `<iframe src="${enhancedUrl}"${refAttr} frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; web-share"></iframe>`;
     } else {
         playerContainer.innerHTML = `<div class="player-placeholder"><p>No play method available for this server.</p></div>`;
         return;
@@ -1916,17 +1949,9 @@ function loadMirrorPlayer(mirror, videoTitle) {
         };
     }
 
-    // Append FallenAnime custom premium title bar to overlay and mask uploader's logo & text
-    if (videoTitle) {
-        const titleClean = sanitizeTitle(videoTitle);
-        const titleBar = document.createElement('div');
-        titleBar.className = 'player-title-bar';
-        titleBar.innerHTML = `
-            <span class="player-title-logo"><span class="logo-accent">Fallen</span>Anime</span>
-            <span class="player-title-divider">|</span>
-            <span class="player-title-text">${titleClean}</span>
-        `;
-        playerContainer.appendChild(titleBar);
+    appendPlayerTitleBar(videoTitle);
+    if (activeVideo) {
+        startFallbackPlaybackTracker(activeVideo, resumeSec);
     }
 }
 
@@ -3064,11 +3089,13 @@ function renderPopularCarousel() {
         
         const epText = extractEpisodeText(video.title);
         const sanitizedTitle = sanitizeTitle(video.title);
+        const progressOverlayHtml = getCardProgressOverlayHtml(video);
         
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}" loading="lazy">
                 <span class="card-badge-top-left">ONA</span>
+                ${progressOverlayHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">Sub</span>
             </div>
@@ -4259,6 +4286,15 @@ function reorderMirrors(mirrors) {
             score -= 400;
         }
 
+        // Boost higher-resolution streams when tagged (1080p, FHD, HD, BD, 720p)
+        if (/1080p|full\s*hd|\bfhd\b/i.test(fullText)) {
+            score += (userPreferredQuality === '1080' ? 450 : 200);
+        } else if (/\bhd\b|720p|bluray|\bbd\b|high\s*quality/i.test(fullText)) {
+            score += 300;
+        } else if (/360p|480p|\bsd\b/i.test(fullText) && userPreferredQuality !== '480') {
+            score -= 220;
+        }
+
         // Severely penalize placeholders
         if (isPlaceholderMirror(mirror)) {
             score -= 10000;
@@ -4352,11 +4388,13 @@ function renderPopularAnimeCarousel() {
         const titleClean = sanitizeTitle(video.title);
         const isDub = /\bdub\b/i.test(video.title || '');
         const subBadge = isDub ? 'Sub & Dub' : (video.mirrorCount > 1 ? `${video.mirrorCount} Mirrors` : 'HD Sub');
+        const progressOverlayHtml = getCardProgressOverlayHtml(video);
 
         card.innerHTML = `
             <div class="card-thumb-wrapper">
                 <img src="${video.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}" loading="lazy">
                 <span class="card-badge-top-left card-badge-anime">ANIME</span>
+                ${progressOverlayHtml}
                 <span class="card-badge-bottom-left">${epText}</span>
                 <span class="card-badge-bottom-right">${subBadge}</span>
             </div>
@@ -4427,6 +4465,8 @@ async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
     };
     currentDetailedVideo = detailedVideo;
 
+    const cwSec = document.getElementById('continue-watching-section');
+    if (cwSec) cwSec.style.display = 'none';
     watchSection.style.display = 'block';
     scheduleSection.style.display = 'none';
     popularSection.style.display = 'none';
@@ -4525,13 +4565,18 @@ function renderAnimeSidebarList(seriesSlug, seriesTitle, seriesThumb, episodes, 
         const item = document.createElement('div');
         item.className = `sidebar-item ${isCurrent ? 'playing' : ''}`;
         const sanitizedTitle = sanitizeTitle(decodeHTMLEntities(ep.title || `${seriesTitle} Episode ${ep.epNum}`));
+        const epProg = getProgressForVideo({ _isAnime: true, seriesSlug, epNum: ep.epNum, link: ep.link, title: sanitizedTitle });
+        const pct = epProg && epProg.duration > 0 ? Math.min(100, Math.round((epProg.currentTime / epProg.duration) * 100)) : (epProg && epProg.currentTime >= 8 ? Math.min(95, Math.round((epProg.currentTime / 1440) * 100)) : 0);
+        const progLabel = epProg && epProg.completed ? ' - Watched' : (epProg && epProg.currentTime >= 8 ? ` - Resume ${formatTimeMMSS(epProg.currentTime)}` : '');
+        const progBar = pct > 0 ? `<div class="sidebar-progress-track"><div class="sidebar-progress-fill" style="width:${pct}%"></div></div>` : '';
         item.innerHTML = `
             <div class="sidebar-item-thumb">
                 <img src="${ep.thumbnail || seriesThumb || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${sanitizedTitle}">
             </div>
             <div class="sidebar-item-details">
                 <h4 class="sidebar-item-title" style="${isCurrent ? 'color: var(--accent-blue)' : ''}">${sanitizedTitle}</h4>
-                <span class="sidebar-item-date">${formatDate(ep.pubDate)}</span>
+                <span class="sidebar-item-date">${formatDate(ep.pubDate)}${progLabel}</span>
+                ${progBar}
             </div>
         `;
         item.addEventListener('click', () => {
@@ -4644,4 +4689,644 @@ function renderHeroSpotlight() {
 
     drawSlide(heroSpotlightIdx);
     resetHeroTimer();
+}
+// ============================================================
+// Playback Resume, Continue Watching & Video Quality Enhancer (v3.5.0)
+// ============================================================
+const PROGRESS_STORAGE_KEY = 'fallenanime_playback_progress';
+const SERIES_RESUME_KEY = 'fallenanime_series_resume';
+const QUALITY_PREF_KEY = 'fallenanime_stream_quality';
+const ENHANCE_PREF_KEY = 'fallenanime_picture_mode';
+
+let playbackProgressMap = {};
+let seriesResumeMap = {};
+let userPreferredQuality = '1080';
+let userPictureMode = 'vivid';
+let activeDmPlayer = null;
+let activeWatchTimerId = null;
+let activeWatchState = null;
+const dmSdkPromises = {};
+let lastProgressWriteAt = 0;
+let isMessageListenerAttached = false;
+
+function loadPlaybackProgress() {
+    try {
+        const rawProg = safeLocalStorage.getItem(PROGRESS_STORAGE_KEY);
+        playbackProgressMap = rawProg ? JSON.parse(rawProg) : {};
+        if (!playbackProgressMap || typeof playbackProgressMap !== 'object') playbackProgressMap = {};
+    } catch {
+        playbackProgressMap = {};
+    }
+    try {
+        const rawSeries = safeLocalStorage.getItem(SERIES_RESUME_KEY);
+        seriesResumeMap = rawSeries ? JSON.parse(rawSeries) : {};
+        if (!seriesResumeMap || typeof seriesResumeMap !== 'object') seriesResumeMap = {};
+    } catch {
+        seriesResumeMap = {};
+    }
+    const q = safeLocalStorage.getItem(QUALITY_PREF_KEY);
+    if (q === '1080' || q === '720' || q === '480') userPreferredQuality = q;
+    const pm = safeLocalStorage.getItem(ENHANCE_PREF_KEY);
+    if (pm === 'off' || pm === 'vivid' || pm === 'pop' || pm === 'cinema') userPictureMode = pm;
+}
+
+function persistPlaybackProgressMap() {
+    try {
+        const entries = Object.values(playbackProgressMap);
+        if (entries.length > 180) {
+            entries.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            const trimmed = {};
+            entries.slice(0, 180).forEach(item => {
+                if (item && item.key) trimmed[item.key] = item;
+            });
+            playbackProgressMap = trimmed;
+        }
+        safeLocalStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(playbackProgressMap));
+        safeLocalStorage.setItem(SERIES_RESUME_KEY, JSON.stringify(seriesResumeMap));
+    } catch (e) {
+        console.warn('Could not persist playback progress:', e);
+    }
+}
+
+function getEpisodeProgressKey(video) {
+    if (!video) return '';
+    if (video._isAnime && video.seriesSlug) {
+        return `anime::${video.seriesSlug}::${video.epNum || 0}`;
+    }
+    return video.link || video.title || '';
+}
+
+function getSeriesResumeKeyFromInfo(isAnime, seriesSlug, nameOrTitle) {
+    if (isAnime && seriesSlug) return `anime::${seriesSlug}`;
+    const sName = getSeriesName(nameOrTitle || '').toLowerCase().trim();
+    return sName ? `donghua::${sName}` : '';
+}
+
+function getProgressForVideo(video) {
+    if (!video) return null;
+    const k = getEpisodeProgressKey(video);
+    if (k && playbackProgressMap[k]) return playbackProgressMap[k];
+    if (video.link && playbackProgressMap[video.link]) return playbackProgressMap[video.link];
+    return null;
+}
+
+function getSavedResumeSeconds(video) {
+    const entry = getProgressForVideo(video);
+    if (!entry || entry.completed) return 0;
+    const sec = Number(entry.currentTime) || 0;
+    const dur = Number(entry.duration) || 0;
+    if (sec < 8) return 0;
+    if (dur > 60 && sec / dur >= 0.94) return 0;
+    return Math.floor(sec);
+}
+
+function formatTimeMMSS(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+    const ss = String(s).padStart(2, '0');
+    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function getCardProgressOverlayHtml(video) {
+    const prog = getProgressForVideo(video);
+    if (!prog) return '';
+    const sec = Math.floor(Number(prog.currentTime) || 0);
+    const dur = Number(prog.duration) || 0;
+    if (prog.completed) {
+        return `<div class="card-progress-track"><div class="card-progress-fill" style="width:100%"></div></div>`;
+    }
+    if (sec < 8) return '';
+    const pct = dur > 0 ? Math.min(98, Math.max(4, Math.round((sec / dur) * 100))) : Math.min(92, Math.max(6, Math.round((sec / 1440) * 100)));
+    return `
+        <span class="card-badge-resume">Resume ${formatTimeMMSS(sec)}</span>
+        <div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%"></div></div>
+    `;
+}
+
+function savePlaybackProgress(video, currentTime, duration = 0, exactTracking = false, forceFlush = false) {
+    if (!video) return;
+    const key = getEpisodeProgressKey(video);
+    if (!key) return;
+
+    const prev = playbackProgressMap[key] || {};
+    const sec = Math.max(0, Math.floor(Number(currentTime) || 0));
+    const dur = Math.max(0, Math.floor(Number(duration) || Number(prev.duration) || 0));
+    const completed = dur > 60 ? (sec / dur >= 0.92) : Boolean(prev.completed && sec === 0 ? false : prev.completed);
+
+    let hashUrl = prev.hash || '';
+    if (video._isAnime && video.seriesSlug) {
+        hashUrl = `#watch?anime=${encodeURIComponent(video.seriesSlug)}&ep=${video.epNum || 0}`;
+    } else if (typeof allVideos !== 'undefined') {
+        const idx = allVideos.findIndex(v => v.link === video.link || v.title === video.title);
+        if (idx >= 0) hashUrl = `#watch?idx=${idx}`;
+        else if (window.location.hash.startsWith('#watch')) hashUrl = window.location.hash;
+    }
+
+    const cleanTitle = sanitizeTitle(video.title || prev.title || '');
+    const seriesName = video._isAnime ? (video.series || getSeriesName(cleanTitle)) : getSeriesName(cleanTitle);
+
+    const record = {
+        key,
+        link: video.link || prev.link || '',
+        hash: hashUrl,
+        title: cleanTitle,
+        series: seriesName,
+        seriesSlug: video.seriesSlug || prev.seriesSlug || '',
+        epNum: video.epNum || getEpisodeNumber(cleanTitle) || 0,
+        thumbnail: video.thumbnail || prev.thumbnail || 'logo.png',
+        isAnime: Boolean(video._isAnime),
+        currentTime: sec,
+        duration: dur,
+        completed,
+        exactTracking: exactTracking || Boolean(prev.exactTracking),
+        updatedAt: Date.now()
+    };
+
+    playbackProgressMap[key] = record;
+
+    const sKey = getSeriesResumeKeyFromInfo(record.isAnime, record.seriesSlug, record.series || record.title);
+    if (sKey) {
+        seriesResumeMap[sKey] = {
+            seriesKey: sKey,
+            epKey: key,
+            epNum: record.epNum,
+            hash: hashUrl,
+            title: cleanTitle,
+            updatedAt: Date.now()
+        };
+    }
+
+    const now = Date.now();
+    if (forceFlush || now - lastProgressWriteAt >= 2800) {
+        lastProgressWriteAt = now;
+        persistPlaybackProgressMap();
+    }
+    updateResumeStatusBarUI(record);
+}
+
+function updateResumeStatusBarUI(record) {
+    const bar = document.getElementById('resume-status-bar');
+    const badge = document.getElementById('resume-badge-text');
+    const hint = document.getElementById('resume-hint-text');
+    if (!bar || !badge || !hint) return;
+
+    if (!record || (record.currentTime < 5 && !record.completed)) {
+        bar.style.display = 'none';
+        return;
+    }
+
+    bar.style.display = 'flex';
+    if (record.completed) {
+        badge.textContent = 'Episode Completed';
+        hint.textContent = 'Finished watching - click Restart 0:00 to rewatch from start.';
+    } else {
+        const durPart = record.duration > 0 ? ` / ${formatTimeMMSS(record.duration)}` : '';
+        badge.textContent = `Resume ${formatTimeMMSS(record.currentTime)}${durPart}`;
+        hint.textContent = record.exactTracking
+            ? 'Synced live with player - automatically resumes here if you leave.'
+            : 'Session time saved - external hosts may require seeking to this time.';
+    }
+}
+
+function renderContinueWatchingSection() {
+    const section = document.getElementById('continue-watching-section');
+    const carousel = document.getElementById('continue-watching-carousel');
+    if (!section || !carousel) return;
+
+    if (window.location.hash.startsWith('#watch')) {
+        section.style.display = 'none';
+        return;
+    }
+
+    const inProgress = Object.values(playbackProgressMap)
+        .filter(item => item && !item.completed && Number(item.currentTime) >= 8 && item.hash)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .slice(0, 12);
+
+    if (inProgress.length === 0) {
+        section.style.display = 'none';
+        carousel.innerHTML = '';
+        return;
+    }
+
+    section.style.display = 'block';
+    carousel.innerHTML = '';
+
+    inProgress.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'popular-card continue-card';
+        const pct = item.duration > 0
+            ? Math.min(98, Math.max(5, Math.round((item.currentTime / item.duration) * 100)))
+            : Math.min(92, Math.max(6, Math.round((item.currentTime / 1440) * 100)));
+        const epText = item.epNum ? `Ep ${item.epNum}` : 'Resume';
+        const timeText = formatTimeMMSS(item.currentTime);
+        const typeBadge = item.isAnime
+            ? '<span class="card-badge-top-left card-badge-anime">ANIME</span>'
+            : '<span class="card-badge-top-left">ONA</span>';
+
+        card.innerHTML = `
+            <div class="card-thumb-wrapper">
+                <img src="${item.thumbnail || 'logo.png'}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${item.title}" loading="lazy">
+                ${typeBadge}
+                <button type="button" class="continue-remove-btn" title="Remove from Continue Watching" aria-label="Remove">&times;</button>
+                <span class="card-badge-bottom-left">${epText}</span>
+                <span class="card-badge-bottom-right">${timeText}</span>
+                <div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="card-details">
+                <h3 class="card-title">${item.title}</h3>
+            </div>
+        `;
+
+        const removeBtn = card.querySelector('.continue-remove-btn');
+        if (removeBtn) {
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                delete playbackProgressMap[item.key];
+                persistPlaybackProgressMap();
+                renderContinueWatchingSection();
+            });
+        }
+
+        card.addEventListener('click', () => {
+            const freshIdx = (!item.isAnime && item.link && Array.isArray(allVideos)) ? allVideos.findIndex(v => v.link === item.link) : -1; window.location.hash = freshIdx >= 0 ? `#watch?idx=${freshIdx}` : item.hash;
+        });
+
+        carousel.appendChild(card);
+    });
+}
+
+function stopPlaybackTracking() {
+    if (activeWatchTimerId) {
+        clearInterval(activeWatchTimerId);
+        activeWatchTimerId = null;
+    }
+    if (activeWatchState && activeWatchState.video && activeWatchState.currentTime >= 5) {
+        savePlaybackProgress(activeWatchState.video, activeWatchState.currentTime, activeWatchState.duration, activeWatchState.isSdkTracked, true);
+    }
+    activeWatchState = null;
+    if (activeDmPlayer) {
+        try {
+            if (typeof activeDmPlayer.destroy === 'function') activeDmPlayer.destroy();
+        } catch {}
+        activeDmPlayer = null;
+    }
+}
+
+function startFallbackPlaybackTracker(video, initialSec) {
+    if (!video) return;
+    activeWatchState = {
+        video,
+        currentTime: initialSec || 0,
+        duration: 1440,
+        isSdkTracked: false
+    };
+    const existing = getProgressForVideo(video);
+    updateResumeStatusBarUI(existing || { currentTime: initialSec || 0, duration: 0, exactTracking: false });
+
+    activeWatchTimerId = setInterval(() => {
+        if (!activeWatchState || activeWatchState.isSdkTracked) return;
+        if (document.visibilityState !== 'visible' || !watchSection || watchSection.style.display === 'none') return;
+        if (activeWatchState.currentTime < 1440) {
+            activeWatchState.currentTime += 5;
+            if (activeWatchState.currentTime >= 10) {
+                savePlaybackProgress(activeWatchState.video, activeWatchState.currentTime, 0, false, false);
+            }
+        }
+    }, 5000);
+}
+
+function appendPlayerTitleBar(videoTitle) {
+    if (!videoTitle || !playerContainer) return;
+    const titleClean = sanitizeTitle(videoTitle);
+    const titleBar = document.createElement('div');
+    titleBar.className = 'player-title-bar';
+    titleBar.innerHTML = `
+        <span class="player-title-logo"><span class="logo-accent">Fallen</span>Anime</span>
+        <span class="player-title-divider">|</span>
+        <span class="player-title-text">${titleClean}</span>
+    `;
+    playerContainer.appendChild(titleBar);
+}
+
+function extractEmbedSrcUrl(rawHtml, fallbackUrl) {
+    if (rawHtml) {
+        const m = rawHtml.match(/\bsrc\s*=\s*(["'])([^"']+)\1/i);
+        if (m && m[2]) return m[2];
+    }
+    return fallbackUrl || '';
+}
+
+function applyResumeAndQualityToUrl(url, resumeSec) {
+    if (!url || typeof url !== 'string') return url;
+    try {
+        if (/(?:youtube\.com\/embed|youtube-nocookie\.com\/embed)/i.test(url)) {
+            const parsed = new URL(url);
+            parsed.searchParams.set('enablejsapi', '1');
+            parsed.searchParams.set('rel', '0');
+            if (userPreferredQuality === '1080') parsed.searchParams.set('vq', 'hd1080');
+            else if (userPreferredQuality === '720') parsed.searchParams.set('vq', 'hd720');
+            if (resumeSec >= 8) parsed.searchParams.set('start', String(Math.floor(resumeSec)));
+            return parsed.toString();
+        }
+        if (/vimeo\.com/i.test(url) && resumeSec >= 8) {
+            return url.split('#')[0] + `#t=${Math.floor(resumeSec)}s`;
+        }
+    } catch {}
+    return url;
+}
+
+function ensureDailymotionSdk(playerId) {
+    const pid = playerId || DAILYMOTION_PLAYER_ID;
+    if (window.dailymotion && typeof window.dailymotion.createPlayer === 'function') {
+        return Promise.resolve(window.dailymotion);
+    }
+    if (dmSdkPromises[pid]) return dmSdkPromises[pid];
+
+    dmSdkPromises[pid] = new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src*="geo.dailymotion.com/libs/player/${pid}.js"]`);
+        if (existing) {
+            const waitPoll = setInterval(() => {
+                if (window.dailymotion && typeof window.dailymotion.createPlayer === 'function') {
+                    clearInterval(waitPoll);
+                    resolve(window.dailymotion);
+                }
+            }, 100);
+            setTimeout(() => { clearInterval(waitPoll); reject(new Error('DM SDK wait timeout')); }, 5000);
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = `https://geo.dailymotion.com/libs/player/${pid}.js`;
+        script.async = true;
+        script.onload = () => {
+            if (window.dailymotion && typeof window.dailymotion.createPlayer === 'function') {
+                resolve(window.dailymotion);
+            } else {
+                reject(new Error('DM SDK global missing after load'));
+            }
+        };
+        script.onerror = () => reject(new Error('Failed to load Dailymotion SDK script'));
+        document.head.appendChild(script);
+    });
+    return dmSdkPromises[pid];
+}
+
+function applyDailymotionQuality(player) {
+    if (!player || typeof player.setQuality !== 'function') return;
+    try {
+        const target = parseInt(userPreferredQuality || '1080', 10);
+        if (typeof player.getState === 'function') {
+            player.getState().then(state => {
+                const list = state && Array.isArray(state.videoQualitiesList) ? state.videoQualitiesList : [];
+                if (list.length > 0) {
+                    const numeric = list.map(q => parseInt(q, 10)).filter(n => !isNaN(n)).sort((a, b) => b - a);
+                    const picked = numeric.find(n => n <= target) || numeric[0];
+                    if (picked) {
+                        player.setQuality(String(picked));
+                        return;
+                    }
+                }
+                player.setQuality(String(target));
+            }).catch(() => {
+                try { player.setQuality(String(target)); } catch {}
+            });
+        } else {
+            player.setQuality(String(target));
+        }
+    } catch {}
+}
+
+function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo, resumeSec) {
+    const playerMatch = safeUrl.match(/geo\.dailymotion\.com\/player\/([a-zA-Z0-9]+)\.html/i);
+    const playerId = playerMatch ? playerMatch[1] : DAILYMOTION_PLAYER_ID;
+    const renderId = `${videoId}_${Date.now()}`;
+    playerContainer.dataset.dmRenderId = renderId;
+
+    const existingRec = activeVideo ? getProgressForVideo(activeVideo) : null;
+    updateResumeStatusBarUI(existingRec || (resumeSec >= 8 ? { currentTime: resumeSec, duration: 0, exactTracking: true } : null));
+
+    const mountIframeFallback = () => {
+        if (playerContainer.dataset.dmRenderId !== renderId) return;
+        const startParam = resumeSec >= 8 ? `&startTime=${Math.floor(resumeSec)}` : '';
+        const srcUrl = `https://geo.dailymotion.com/player/${playerId}.html?video=${videoId}${startParam}`;
+        playerContainer.innerHTML = `<iframe src="${srcUrl}" referrerpolicy="origin" frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; web-share"></iframe>`;
+        const iframeEl = playerContainer.querySelector('iframe');
+        if (iframeEl) {
+            iframeEl.onerror = () => switchToNextWorkingMirror('Player iframe error');
+        }
+        appendPlayerTitleBar(videoTitle);
+        if (activeVideo) startFallbackPlaybackTracker(activeVideo, resumeSec);
+    };
+
+    playerContainer.innerHTML = `<div id="dm-sdk-target" class="dm-sdk-host"></div>`;
+    appendPlayerTitleBar(videoTitle);
+
+    ensureDailymotionSdk(playerId).then(dm => {
+        if (playerContainer.dataset.dmRenderId !== renderId) return;
+        const targetEl = document.getElementById('dm-sdk-target');
+        if (!targetEl) return;
+
+        const dmParams = {};
+        if (resumeSec >= 8) dmParams.startTime = Math.floor(resumeSec);
+
+        return dm.createPlayer('dm-sdk-target', {
+            player: playerId,
+            video: videoId,
+            params: dmParams
+        }).then(player => {
+            if (playerContainer.dataset.dmRenderId !== renderId) {
+                try { player.destroy(); } catch {}
+                return;
+            }
+            activeDmPlayer = player;
+            let didAutoSeek = false;
+            let knownDuration = 0;
+
+            activeWatchState = {
+                video: activeVideo,
+                currentTime: resumeSec || 0,
+                duration: 0,
+                isSdkTracked: true
+            };
+
+            const onQualities = () => applyDailymotionQuality(player);
+            const evs = dm.events || {};
+            player.on(evs.VIDEO_QUALITIESREADY || 'qualitiesavailable', onQualities);
+            player.on(evs.VIDEO_START || 'start', () => {
+                applyDailymotionQuality(player);
+                if (resumeSec >= 8 && !didAutoSeek && typeof player.seek === 'function') {
+                    didAutoSeek = true;
+                    try { player.seek(Math.floor(resumeSec)); } catch {}
+                }
+            });
+            player.on(evs.AD_END || 'ad_end', () => applyDailymotionQuality(player));
+            player.on(evs.VIDEO_DURATIONCHANGE || 'durationchange', (st) => {
+                const d = Number(st?.videoDuration || 0);
+                if (d > 0) {
+                    knownDuration = d;
+                    if (activeWatchState) activeWatchState.duration = d;
+                }
+            });
+            player.on(evs.VIDEO_TIMECHANGE || 'timeupdate', (st) => {
+                const t = Number(st?.videoTime ?? st?.time ?? 0);
+                const d = Number(st?.videoDuration || knownDuration || 0);
+                if (d > 0) knownDuration = d;
+                if (activeWatchState) {
+                    activeWatchState.currentTime = t;
+                    activeWatchState.duration = knownDuration;
+                }
+                if (activeVideo && t >= 5) {
+                    savePlaybackProgress(activeVideo, t, knownDuration, true, false);
+                }
+            });
+        });
+    }).catch(err => {
+        console.warn('[DM SDK fallback to iframe]', err);
+        mountIframeFallback();
+    });
+}
+
+function applyPictureEnhancementMode(mode) {
+    userPictureMode = mode || 'vivid';
+    safeLocalStorage.setItem(ENHANCE_PREF_KEY, userPictureMode);
+    if (playerContainer) {
+        playerContainer.setAttribute('data-enhance', userPictureMode);
+    }
+    document.querySelectorAll('#picture-enhance-group .enhance-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.enhance === userPictureMode);
+    });
+}
+
+function initEnhancerAndResumeControls() {
+    const qualitySelect = document.getElementById('stream-quality-select');
+    if (qualitySelect) {
+        qualitySelect.value = userPreferredQuality;
+        qualitySelect.addEventListener('change', () => {
+            userPreferredQuality = qualitySelect.value || '1080';
+            safeLocalStorage.setItem(QUALITY_PREF_KEY, userPreferredQuality);
+            if (activeDmPlayer) {
+                applyDailymotionQuality(activeDmPlayer);
+            } else if (currentDetailedVideo && Array.isArray(currentDetailedVideo.mirrors) && currentDetailedVideo.mirrors.length > 1) {
+                currentDetailedVideo.mirrors = reorderMirrors(currentDetailedVideo.mirrors);
+                const m = currentDetailedVideo.mirrors[0];
+                if (mirrorSelect && m) {
+                    mirrorSelect.innerHTML = '';
+                    currentDetailedVideo.mirrors.forEach(item => {
+                        const o = document.createElement('option');
+                        o.value = item.index;
+                        o.textContent = item.label;
+                        mirrorSelect.appendChild(o);
+                    });
+                    mirrorSelect.value = m.index;
+                    loadMirrorPlayer(m, currentDetailedVideo.title);
+                }
+            }
+        });
+    }
+
+    document.querySelectorAll('#picture-enhance-group .enhance-pill').forEach(btn => {
+        btn.addEventListener('click', () => applyPictureEnhancementMode(btn.dataset.enhance || 'vivid'));
+    });
+    applyPictureEnhancementMode(userPictureMode);
+
+    const theaterBtn = document.getElementById('btn-theater-mode');
+    const watchContainer = document.querySelector('.watch-container');
+    if (theaterBtn && watchContainer) {
+        theaterBtn.addEventListener('click', () => {
+            const on = watchContainer.classList.toggle('theater-mode');
+            theaterBtn.classList.toggle('active', on);
+        });
+    }
+
+    const adjustResume = (deltaSec) => {
+        if (!currentDetailedVideo) return;
+        const cur = (activeWatchState ? activeWatchState.currentTime : 0) || getSavedResumeSeconds(currentDetailedVideo);
+        const nextSec = Math.max(0, Math.floor(cur + deltaSec));
+        if (activeWatchState) activeWatchState.currentTime = nextSec;
+        savePlaybackProgress(currentDetailedVideo, nextSec, activeWatchState?.duration || 0, activeWatchState?.isSdkTracked || false, true);
+        if (activeDmPlayer && typeof activeDmPlayer.seek === 'function') {
+            try { activeDmPlayer.seek(nextSec); } catch {}
+        }
+    };
+
+    const minusBtn = document.getElementById('btn-resume-minus');
+    const plusBtn = document.getElementById('btn-resume-plus');
+    const restartBtn = document.getElementById('btn-resume-restart');
+    const completeBtn = document.getElementById('btn-resume-complete');
+    const clearContinueBtn = document.getElementById('btn-clear-continue');
+
+    if (minusBtn) minusBtn.addEventListener('click', () => adjustResume(-30));
+    if (plusBtn) plusBtn.addEventListener('click', () => adjustResume(30));
+
+    if (restartBtn) {
+        restartBtn.addEventListener('click', () => {
+            if (!currentDetailedVideo) return;
+            if (activeWatchState) activeWatchState.currentTime = 0;
+            savePlaybackProgress(currentDetailedVideo, 0, activeWatchState?.duration || 0, activeWatchState?.isSdkTracked || false, true);
+            if (activeDmPlayer && typeof activeDmPlayer.seek === 'function') {
+                try { activeDmPlayer.seek(0); } catch {}
+            } else if (currentDetailedVideo.mirrors && mirrorSelect) {
+                const m = currentDetailedVideo.mirrors.find(x => x.index == mirrorSelect.value) || currentDetailedVideo.mirrors[0];
+                if (m) loadMirrorPlayer(m, currentDetailedVideo.title);
+            }
+        });
+    }
+
+    if (completeBtn) {
+        completeBtn.addEventListener('click', () => {
+            if (!currentDetailedVideo) return;
+            const k = getEpisodeProgressKey(currentDetailedVideo);
+            const dur = activeWatchState?.duration || 1440;
+            savePlaybackProgress(currentDetailedVideo, dur, dur, true, true);
+            if (playbackProgressMap[k]) {
+                playbackProgressMap[k].completed = true;
+                persistPlaybackProgressMap();
+                updateResumeStatusBarUI(playbackProgressMap[k]);
+            }
+            if (currentDetailedVideo.link) markEpisodeWatched(currentDetailedVideo.link);
+        });
+    }
+
+    if (clearContinueBtn) {
+        clearContinueBtn.addEventListener('click', () => {
+            playbackProgressMap = {};
+            seriesResumeMap = {};
+            persistPlaybackProgressMap();
+            renderContinueWatchingSection();
+        });
+    }
+
+    if (!isMessageListenerAttached) {
+        isMessageListenerAttached = true;
+        window.addEventListener('message', (event) => {
+            if (!activeWatchState || !activeWatchState.video) return;
+            let data = event.data;
+            if (typeof data === 'string') {
+                try { data = JSON.parse(data); } catch { return; }
+            }
+            if (!data || typeof data !== 'object') return;
+            if (data.event === 'infoDelivery' && data.info && typeof data.info.currentTime === 'number') {
+                activeWatchState.isSdkTracked = true;
+                activeWatchState.currentTime = data.info.currentTime;
+                if (typeof data.info.duration === 'number') activeWatchState.duration = data.info.duration;
+                if (data.info.currentTime >= 5) {
+                    savePlaybackProgress(activeWatchState.video, data.info.currentTime, activeWatchState.duration, true, false);
+                }
+            } else if (typeof data.currentTime === 'number' && data.currentTime >= 5) {
+                activeWatchState.isSdkTracked = true;
+                activeWatchState.currentTime = data.currentTime;
+                if (typeof data.duration === 'number') activeWatchState.duration = data.duration;
+                savePlaybackProgress(activeWatchState.video, data.currentTime, activeWatchState.duration, true, false);
+            }
+        });
+
+        window.addEventListener('pagehide', () => {
+            if (activeWatchState && activeWatchState.video && activeWatchState.currentTime >= 5) {
+                savePlaybackProgress(activeWatchState.video, activeWatchState.currentTime, activeWatchState.duration, activeWatchState.isSdkTracked, true);
+            }
+        });
+    }
 }
