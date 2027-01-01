@@ -2145,38 +2145,119 @@ a {
     font-size: 0.85rem;
 }
 
-/* Avatar Picker Styles */
+/* Anime Character Avatar Picker Styles */
 .avatar-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-bottom: 1.5rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    max-height: 340px;
+    overflow-y: auto;
+    padding: 4px;
+    margin-bottom: 1rem;
 }
+
+@media (max-width: 480px) {
+    .avatar-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.char-avatar-card,
 .avatar-option {
     background: var(--bg-tertiary);
     border: 2px solid var(--border-color);
-    border-radius: 50%;
-    font-size: 1.8rem;
-    aspect-ratio: 1;
+    border-radius: 10px;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 7px 5px;
     cursor: pointer;
     transition: var(--transition);
-    padding: 0;
-}
-.avatar-option:hover {
-    border-color: var(--accent-red);
-    transform: scale(1.1);
-    box-shadow: 0 4px 10px var(--accent-red-glow);
-}
-.avatar-option.selected {
-    border-color: var(--accent-red);
-    background: rgba(213, 0, 0, 0.1);
-    box-shadow: 0 0 15px var(--accent-red-glow);
-    transform: scale(1.08);
+    color: var(--text-secondary);
+    font-family: inherit;
+    box-sizing: border-box;
+    aspect-ratio: auto;
 }
 
+.char-avatar-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #141418;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    display: block;
+}
+
+.auth-avatar-strip .char-avatar-thumb {
+    width: 44px;
+    height: 44px;
+}
+
+.char-avatar-thumb img,
+.char-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 50%;
+    display: block;
+}
+
+.char-avatar-name {
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--text-secondary);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.char-avatar-card:hover,
+.avatar-option:hover {
+    border-color: var(--accent-red);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--accent-red-glow);
+}
+
+.char-avatar-card.selected,
+.avatar-option.selected {
+    border-color: var(--accent-red);
+    background: rgba(213, 0, 0, 0.16);
+    box-shadow: 0 0 14px var(--accent-red-glow);
+}
+
+.char-avatar-card.selected .char-avatar-thumb,
+.avatar-option.selected .char-avatar-thumb {
+    border-color: #ff4757;
+}
+
+.char-avatar-card.selected .char-avatar-name,
+.avatar-option.selected .char-avatar-name {
+    color: #fff;
+}
+
+.chat-msg-user-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-msg-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+}
 /* Floating Scroll Down Button Styles */
 .floating-scroll-btn {
     position: fixed;
