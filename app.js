@@ -5146,74 +5146,27 @@ function renderHeroSpotlight() {
     }
     heroSpotlight.style.display = 'block';
 
-    const drawSlide = (idx) => {
-        heroSpotlightIdx = ((idx % picks.length) + picks.length) % picks.length;
-        const item = picks[heroSpotlightIdx];
-        const isAnime = !!item._isAnime;
-        const titleClean = sanitizeTitle(item.title);
-        const typeLabel = isAnime
-            ? `ANIME FEATURED ${String.fromCharCode(0x2022)} ${item.mirrorCount || 6}+ HD MIRRORS`
-            : `DONGHUA FEATURED ${String.fromCharCode(0x2022)} DAILYMOTION HD`;
-        const epTag = isAnime && item.epNum ? `Episode ${item.epNum}` : (extractEpisodeText(item.title) || 'Latest');
-        const subTag = /\bdub\b/i.test(item.title || '') ? 'Sub & Dub' : 'Eng Sub';
-        const watchHash = getVideoHashUrl(item);
-
-        const dotsHtml = picks.map((_, i) =>
-            `<button type="button" class="hero-dot ${i === heroSpotlightIdx ? 'active' : ''}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`
-        ).join('');
-
-        heroSpotlight.innerHTML = `
-            <div class="hero-card ${isAnime ? 'is-anime' : 'is-donghua'}">
-                <div class="hero-backdrop" style="background-image: url('${item.thumbnail || 'logo.png'}');"></div>
-                <div class="hero-scrim"></div>
-                <div class="hero-content">
-                    <div class="hero-info">
-                        <span class="hero-pill ${isAnime ? 'anime' : 'donghua'}">${typeLabel}</span>
-                        <h1 class="hero-title">${titleClean}</h1>
-                        <div class="hero-meta-row">
-                            <span class="hero-meta-chip">${epTag}</span>
-                            <span class="hero-meta-chip">${subTag}</span>
-                            <span class="hero-meta-chip">Instant Auto-Failover</span>
-                        </div>
-                        <div class="hero-actions">
-                            <a href="${watchHash}" class="hero-play-btn">${String.fromCharCode(0x25B6)} Watch Now</a>
-                            <button type="button" class="hero-next-btn" id="hero-next-slide" aria-label="Next featured title">Next Spotlight &rarr;</button>
-                        </div>
-                    </div>
-                    <div class="hero-poster-wrap">
-                        <img src="${item.thumbnail || 'logo.png'}" data-series-slug="${item.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${titleClean}">
+    if (heroSpotlightTimer) clearInterval(heroSpotlightTimer);
+    const backdropItem = picks[0];
+    heroSpotlight.innerHTML = `
+        <div class="hero-card is-anime">
+            <div class="hero-backdrop" style="background-image: url('${backdropItem.thumbnail || 'logo.png'}');"></div>
+            <div class="hero-scrim"></div>
+            <div class="hero-content">
+                <div class="hero-info">
+                    <span class="hero-pill anime">TODAY'S SPOTLIGHT</span>
+                    <h1 class="hero-title">WAJID IS MADLY IN LOVE WITH MEHAK</h1>
+                    <div class="hero-meta-row">
+                        <span class="hero-meta-chip">Special Spotlight</span>
+                        <span class="hero-meta-chip">5-Minute Feature</span>
                     </div>
                 </div>
-                <div class="hero-dots">${dotsHtml}</div>
+                <div class="hero-poster-wrap">
+                    <img src="${backdropItem.thumbnail || 'logo.png'}" data-series-slug="${backdropItem.seriesSlug || ''}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="Today's Spotlight">
+                </div>
             </div>
-        `;
-
-        const nextBtn = heroSpotlight.querySelector('#hero-next-slide');
-        if (nextBtn) {
-            nextBtn.addEventListener('click', () => {
-                drawSlide(heroSpotlightIdx + 1);
-                resetHeroTimer();
-            });
-        }
-        heroSpotlight.querySelectorAll('.hero-dot').forEach(btn => {
-            btn.addEventListener('click', () => {
-                drawSlide(parseInt(btn.dataset.slide, 10) || 0);
-                resetHeroTimer();
-            });
-        });
-    };
-
-    const resetHeroTimer = () => {
-        if (heroSpotlightTimer) clearInterval(heroSpotlightTimer);
-        heroSpotlightTimer = setInterval(() => {
-            if (!window.location.hash.startsWith('#watch') && heroSpotlight.style.display !== 'none') {
-                drawSlide(heroSpotlightIdx + 1);
-            }
-        }, 7000);
-    };
-
-    drawSlide(heroSpotlightIdx);
-    resetHeroTimer();
+        </div>
+    `;
 }
 // ============================================================
 // Playback Resume, Continue Watching & Video Quality Enhancer (v3.5.0)
