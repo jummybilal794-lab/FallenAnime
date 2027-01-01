@@ -2553,7 +2553,7 @@ function normalizeMirrorUrl(url) {
 function getIframeReferrerPolicy(srcUrl) {
     if (!srcUrl) return '';
     if (isDailymotionEmbedUrl(srcUrl) || /(?:youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(srcUrl)) return 'origin';
-    if (/(?:rumble\.com|vidmoly\.|bysesayeveum\.|vidaraa\.|animegg\.org)/i.test(srcUrl)) return 'no-referrer';
+    if (/(?:rumble\.com|vidmoly\.|bysesayeveum\.|vidaraa\.|animegg\.org|archive\.org)/i.test(srcUrl)) return 'no-referrer';
     return '';
 }
 
@@ -2637,6 +2637,39 @@ function loadMirrorPlayer(mirror, videoTitle) {
 
     if (dmVideoId) {
         mountDailymotionPlayerWithSdk(safeUrl, dmVideoId, videoTitle, activeVideo, resumeSec);
+        return;
+    }
+
+    // Archive.org direct MP4 playback for per-file URLs (instant scrubbing + native resume, with no-referrer iframe fallback)
+    const iaFileMatch = safeUrl.match(/^https?:\/\/(?:www\.)?archive\.org\/embed\/([^/]+\/[^?#]+\.mp4)(?:[?#].*)?$/i);
+    if (iaFileMatch) {
+        const directMp4Url = `https://archive.org/download/${iaFileMatch[1]}`;
+        const seekSrc = resumeSec >= 8 ? `${directMp4Url}#t=${Math.floor(resumeSec)}` : directMp4Url;
+        playerContainer.innerHTML = `<video id="fa-html5-player" controls playsinline preload="metadata" referrerpolicy="no-referrer" style="width:100%;height:100%;background:#000;object-fit:contain;" src="${seekSrc}"></video>`;
+        const vidEl = playerContainer.querySelector('#fa-html5-player');
+        if (vidEl) {
+            if (resumeSec >= 8) {
+                vidEl.addEventListener('loadedmetadata', () => {
+                    if (vidEl.duration > resumeSec + 5 && vidEl.currentTime < 5) {
+                        try { vidEl.currentTime = Math.floor(resumeSec); } catch {}
+                    }
+                }, { once: true });
+            }
+            let lastSavedAt = 0;
+            vidEl.addEventListener('timeupdate', () => {
+                const now = Date.now();
+                if (activeVideo && now - lastSavedAt >= 4000 && vidEl.currentTime >= 5) {
+                    lastSavedAt = now;
+                    savePlaybackProgress(activeVideo, vidEl.currentTime, vidEl.duration || 0);
+                }
+            });
+            vidEl.addEventListener('ended', () => {
+                if (activeVideo) savePlaybackProgress(activeVideo, vidEl.duration || vidEl.currentTime, vidEl.duration || 0, true);
+            });
+            vidEl.addEventListener('error', () => {
+                playerContainer.innerHTML = `<iframe src="${safeUrl}" referrerpolicy="no-referrer" frameborder="0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; web-share"></iframe>`;
+            });
+        }
         return;
     }
 

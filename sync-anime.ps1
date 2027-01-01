@@ -122,6 +122,11 @@ $script:SERIES_SLUG_ALIASES = @{
     'uncles-obsession-with-cute-things'                                        = 'uncle-s-obsession-with-cute-things'
 }
 
+$script:BLOCKED_SERIES_SLUGS = @{
+    'i-m-dating-a-dark-summoner' = $true
+    'im-dating-a-dark-summoner'  = $true
+}
+
 function Get-AnimeSeriesSlug([string]$seriesName) {
     $s = (Normalize-PlainText $seriesName).ToLowerInvariant()
     $s = $s -replace ("[" + [char]0x2018 + [char]0x2019 + "'``]"), ''
@@ -355,6 +360,7 @@ foreach ($src in $sources) {
             if ($existingLinks.ContainsKey($postLink)) { continue }
 
             $parsedInfo = Get-AnimeSeriesAndEp ([string]$post.title.rendered) $postLink
+            if ($script:BLOCKED_SERIES_SLUGS.ContainsKey($parsedInfo.seriesSlug)) { continue }
             # Skip movies / promos without episode numbers only? Keep all valid anime posts!
             $epHtml = Fetch-PageHtml $postLink
             if (-not $epHtml) { continue }
@@ -558,6 +564,7 @@ if ($SyncCompleted -and $CompletedSeriesLimit -gt 0) {
             if ($completedAddedSeries -ge $CompletedSeriesLimit) { break }
             $rawSeg = ($sPageUrl.TrimEnd('/') -split '/')[-1]
             $slugGuess = Get-AnimeSeriesSlug $rawSeg
+            if ($script:BLOCKED_SERIES_SLUGS.ContainsKey($slugGuess)) { continue }
             $sFile = Join-Path $seriesDir "$slugGuess.json"
             if (Test-Path $sFile) {
                 try {
