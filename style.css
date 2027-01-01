@@ -3733,19 +3733,6 @@ body::before {
     height: 100%;
 }
 
-.player-container[data-enhance="vivid"] iframe,
-.player-container[data-enhance="vivid"] video {
-    filter: url(#fa-hd-sharpen) contrast(1.08) saturate(1.08) brightness(0.99);
-}
-.player-container[data-enhance="pop"] iframe,
-.player-container[data-enhance="pop"] video {
-    filter: url(#fa-ultra-sharpen) contrast(1.12) saturate(1.14) brightness(0.98);
-}
-.player-container[data-enhance="cinema"] iframe,
-.player-container[data-enhance="cinema"] video {
-    filter: url(#fa-hd-sharpen) contrast(1.10) saturate(1.04) brightness(0.96);
-}
-
 .quality-live-badge {
     font-size: 0.72rem;
     font-weight: 700;

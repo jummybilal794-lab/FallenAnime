@@ -1893,7 +1893,6 @@ function loadMirrorPlayer(mirror, videoTitle) {
         clearInterval(autoSwitchInterval);
         autoSwitchInterval = null;
     }
-    applyPictureEnhancementMode(userPictureMode);
     
     // If this mirror is a placeholder, check if there's another non-placeholder mirror available
     if (isPlaceholderMirror(mirror)) {
@@ -5147,12 +5146,10 @@ function renderHeroSpotlight() {
 const PROGRESS_STORAGE_KEY = 'fallenanime_playback_progress';
 const SERIES_RESUME_KEY = 'fallenanime_series_resume';
 const QUALITY_PREF_KEY = 'fallenanime_stream_quality';
-const ENHANCE_PREF_KEY = 'fallenanime_picture_mode';
 
 let playbackProgressMap = {};
 let seriesResumeMap = {};
 let userPreferredQuality = '1080';
-let userPictureMode = 'vivid';
 let activeDmPlayer = null;
 let activeWatchTimerId = null;
 let activeWatchState = null;
@@ -5177,8 +5174,6 @@ function loadPlaybackProgress() {
     }
     const q = safeLocalStorage.getItem(QUALITY_PREF_KEY);
     if (q === '1080' || q === '720' || q === '480') userPreferredQuality = q;
-    const pm = safeLocalStorage.getItem(ENHANCE_PREF_KEY);
-    if (pm === 'off' || pm === 'vivid' || pm === 'pop' || pm === 'cinema') userPictureMode = pm;
 }
 
 function persistPlaybackProgressMap() {
@@ -5662,17 +5657,6 @@ function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo
     });
 }
 
-function applyPictureEnhancementMode(mode) {
-    userPictureMode = mode || 'vivid';
-    safeLocalStorage.setItem(ENHANCE_PREF_KEY, userPictureMode);
-    if (playerContainer) {
-        playerContainer.setAttribute('data-enhance', userPictureMode);
-    }
-    document.querySelectorAll('#picture-enhance-group .enhance-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.enhance === userPictureMode);
-    });
-}
-
 function initEnhancerAndResumeControls() {
     const qualitySelect = document.getElementById('stream-quality-select');
     if (qualitySelect) {
@@ -5700,12 +5684,7 @@ function initEnhancerAndResumeControls() {
         });
     }
 
-    document.querySelectorAll('#picture-enhance-group .enhance-pill').forEach(btn => {
-        btn.addEventListener('click', () => applyPictureEnhancementMode(btn.dataset.enhance || 'vivid'));
-    });
-    applyPictureEnhancementMode(userPictureMode);
-
-    const theaterBtn = document.getElementById('btn-theater-mode');
+const theaterBtn = document.getElementById('btn-theater-mode');
     const watchContainer = document.querySelector('.watch-container');
     if (theaterBtn && watchContainer) {
         theaterBtn.addEventListener('click', () => {

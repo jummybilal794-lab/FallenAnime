@@ -61,20 +61,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=3.2.3">
+    <link rel="stylesheet" href="style.css?v=3.2.4">
 </head>
 <body>
-    <!-- Hardware-accelerated Video Crispness SVG Filters -->
-    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
-        <defs>
-            <filter id="fa-hd-sharpen" color-interpolation-filters="sRGB">
-                <feConvolveMatrix order="3" kernelMatrix="0 -0.18 0 -0.18 1.72 -0.18 0 -0.18 0" preserveAlpha="true"/>
-            </filter>
-            <filter id="fa-ultra-sharpen" color-interpolation-filters="sRGB">
-                <feConvolveMatrix order="3" kernelMatrix="0 -0.28 0 -0.28 2.12 -0.28 0 -0.28 0" preserveAlpha="true"/>
-            </filter>
-        </defs>
-    </svg>
     <!-- Top Header -->
     <header class="header">
         <div class="header-container">
@@ -135,7 +124,7 @@
                 <div class="watch-main">
                     <!-- Video player element -->
                     <div class="player-wrapper">
-                        <div class="player-container" id="player-container" data-enhance="vivid">
+                        <div class="player-container" id="player-container">
                             <div class="player-placeholder">
                                 <p>Select an episode or mirror to begin playback.</p>
                             </div>
@@ -152,13 +141,6 @@
                                 <option value="480">Standard (480p)</option>
                             </select>
                             <span class="quality-live-badge" id="active-quality-badge" title="Active Player Stream Resolution">Auto HD</span>
-                        </div>
-                        <div class="enhance-group" id="picture-enhance-group" role="group" aria-label="Picture Enhancement">
-                            <span class="enhance-label">Enhance:</span>
-                            <button type="button" class="enhance-pill" data-enhance="off" title="Original Unfiltered Video">Original</button>
-                            <button type="button" class="enhance-pill active" data-enhance="vivid" title="Sharpened Edges &amp; Rich Contrast">HD Crisp</button>
-                            <button type="button" class="enhance-pill" data-enhance="pop" title="Stronger Sharpen &amp; Vibrant Color">Ultra HD</button>
-                            <button type="button" class="enhance-pill" data-enhance="cinema" title="Deep OLED Contrast">Cinema</button>
                         </div>
                         <div class="enhance-group enhance-actions">
                             <button type="button" class="enhance-pill" id="btn-theater-mode" title="Toggle Theater Mode">Theater</button>
@@ -591,6 +573,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-            <script src="app.js?v=3.6.3"></script>
+            <script src="app.js?v=3.6.4"></script>
 </body>
 </html>
