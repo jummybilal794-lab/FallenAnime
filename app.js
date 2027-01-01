@@ -3285,7 +3285,7 @@ function initAuth() {
                     const commentSigninGate = document.getElementById('comment-signin-gate');
                     if (commentSigninGate) commentSigninGate.style.display = 'none';
                     if (typeof window.updateChatAuthGate === 'function') window.updateChatAuthGate(user);
-                    if (typeof window.applyPendingAuthAvatar === 'function') {
+                    if (!window._signupInFlight && typeof window.applyPendingAuthAvatar === 'function') {
                         await window.applyPendingAuthAvatar(user);
                     }
                     
@@ -3428,7 +3428,7 @@ function initAuth() {
                 try {
                     const userCredential = await auth.signInWithEmailAndPassword(email, password);
                     const user = userCredential.user;
-                    if (typeof window.applyPendingAuthAvatar === 'function') {
+                    if (!window._signupInFlight && typeof window.applyPendingAuthAvatar === 'function') {
                         await window.applyPendingAuthAvatar(user);
                     }
                     authModal.style.display = 'none';
@@ -3467,6 +3467,7 @@ function initAuth() {
             if (auth) {
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creating account...'; }
                 try {
+                    window._signupInFlight = true;
                     const userCredential = await auth.createUserWithEmailAndPassword(email, password);
                     const user = userCredential.user;
                     if (displayName) {
@@ -3475,6 +3476,11 @@ function initAuth() {
                     if (typeof window.applyChosenCharacterBeforeVerify === 'function') {
                         await window.applyChosenCharacterBeforeVerify(user, email);
                     }
+                    window._signupInFlight = false;
+                    if (userEmailText) userEmailText.textContent = user.displayName || user.email.split('@')[0];
+                    const navAvEl = document.getElementById('navbar-user-avatar');
+                    if (navAvEl) renderUserAvatarInto(navAvEl, user.photoURL, '👤');
+                    updateDrawerAuthState(user);
                     user.sendEmailVerification().catch(() => {});
                     authModal.style.display = 'none';
                     registerForm.reset();
