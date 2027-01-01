@@ -561,6 +561,8 @@ async function loadDatabase() {
         populateDrawerAccordions();
         
         // Render initial UI
+        rebuildSearchIndex();
+        applyInitialUrlSearch();
         applyFiltersAndSearch();
         
         // Handle initial hash routing immediately for Donghua, then hydrate Anime catalog in background
@@ -596,6 +598,8 @@ async function loadDatabaseFallback() {
         setupScheduleButtons();
         generateFilterTags();
         populateDrawerAccordions();
+        rebuildSearchIndex();
+        applyInitialUrlSearch();
         applyFiltersAndSearch();
         handleHashRoute();
         loadAnimeDatabase();
@@ -681,9 +685,652 @@ function generateFilterTags() {
     });
 }
 
+// ============================================================
+// Search Engine v2: Normalization, Aliases, Typo Tolerance, Instant Autocomplete
+// ============================================================
+const SEARCH_ALIASES = {
+    'jjk': 'jujutsu kaisen',
+    'aot': 'attack on titan shingeki no kyojin',
+    'snk': 'shingeki no kyojin attack on titan',
+    'kny': 'kimetsu no yaiba demon slayer',
+    'kimetsu': 'demon slayer',
+    'mha': 'my hero academia boku no hero academia',
+    'bnha': 'boku no hero academia my hero academia',
+    'sao': 'sword art online',
+    'opm': 'one punch man',
+    'btth': 'battle through the heavens doupo cangqiong',
+    'tybw': 'thousand year blood war bleach',
+    'csm': 'chainsaw man',
+    'hxh': 'hunter x hunter',
+    'fmab': 'fullmetal alchemist brotherhood',
+    'fma': 'fullmetal alchemist',
+    'dbs': 'dragon ball super',
+    'dbz': 'dragon ball z',
+    'tgcf': 'heaven official blessing tianguan cifu',
+    'mdzs': 'grandmaster of demonic cultivation mo dao zu shi',
+    'rmji': 'a record of a mortals journey to immortality',
+    'slime': 'that time i got reincarnated as a slime tensura',
+    'tensura': 'that time i got reincarnated as a slime',
+    'rezero': 're zero starting life in another world',
+    'danmachi': 'is it wrong to try to pick up girls in a dungeon',
+    'konosuba': 'gods blessing on this wonderful world konosuba',
+    'frieren': 'sousou no frieren beyond journeys end',
+    'your name': 'kimi no na wa your name',
+    'kimi no na wa': 'your name kimi no na wa',
+    'silent voice': 'koe no katachi a silent voice',
+    'koe no katachi': 'a silent voice koe no katachi',
+    'solo levelling': 'solo leveling',
+    'bleach': 'bleach thousand year blood war',
+    'soul land': 'douluo dalu soul land',
+    'douluo dalu': 'soul land douluo dalu',
+    'swallowed star': 'tunshi xingkong swallowed star',
+    'renegade immortal': 'xian ni renegade immortal',
+    'perfect world': 'wanmei shijie perfect world'
+};
+
+const POPULAR_SEARCH_CHIPS = [
+    'Solo Leveling',
+    'Bleach',
+    'Swallowed Star',
+    'Battle Through the Heavens',
+    'Jujutsu Kaisen',
+    'Demon Slayer',
+    'Your Name',
+    'Movie'
+];
+
+const RECENT_SEARCHES_KEY = 'fa_recent_searches_v1';
+let searchSeriesIndex = [];
+let searchFilterDebounceTimer = null;
+let searchSuggestDebounceTimer = null;
+let lastCrossCatalogMatchCount = 0;
+let activeSuggestionIndex = -1;
+let currentSuggestionItems = [];
+let initialUrlSearchApplied = false;
+
+function normalizeSearchText(str) {
+    if (!str) return '';
+    return String(str)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/levelling/g, 'leveling')
+        .replace(/['’`]/g, '')
+        .replace(/[^a-z0-9\s]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function expandSearchQueryText(normalized) {
+    if (!normalized) return '';
+    let expanded = normalized;
+    if (SEARCH_ALIASES[normalized]) {
+        expanded = `${normalized} ${SEARCH_ALIASES[normalized]}`;
+    } else {
+        const tokens = normalized.split(' ');
+        const additions = [];
+        tokens.forEach(tok => {
+            if (SEARCH_ALIASES[tok]) additions.push(SEARCH_ALIASES[tok]);
+        });
+        if (additions.length > 0) expanded = `${normalized} ${additions.join(' ')}`;
+    }
+    return expanded;
+}
+
+function parseSearchQuery(rawQuery) {
+    const raw = (rawQuery || '').trim();
+    const normRaw = normalizeSearchText(raw);
+    if (!normRaw) return { raw: '', norm: '', textNorm: '', tokens: [], expandedTokens: [], targetEp: null };
+
+    // Extract explicit episode intent e.g. "bleach ep 12", "swallowed star episode 250", "solo leveling 5"
+    let targetEp = null;
+    let stripped = normRaw;
+    const epExplicit = stripped.match(/(?:^|\s)(?:ep|episode)\s*0*(\d{1,4})(?:\s|$)/i);
+    if (epExplicit) {
+        targetEp = parseInt(epExplicit[1], 10);
+        stripped = stripped.replace(epExplicit[0], ' ').replace(/\s+/g, ' ').trim();
+    } else {
+        const trailingNum = stripped.match(/^(.+?)\s+0*(\d{1,4})$/);
+        // Avoid stripping sequel numbers on pure short titles when > 1 token unless clearly an episode index
+        if (trailingNum && trailingNum[1].length >= 4 && parseInt(trailingNum[2], 10) <= 2000) {
+            const candNum = parseInt(trailingNum[2], 10);
+            if (candNum >= 1 && !/^(19|20)\d\d$/.test(trailingNum[2])) {
+                targetEp = candNum;
+                stripped = trailingNum[1].trim();
+            }
+        }
+    }
+
+    const baseText = stripped || normRaw;
+    const aliasMapped = SEARCH_ALIASES[baseText] || '';
+    const tokens = baseText.split(' ').filter(t => t.length > 0);
+    const expandedStr = expandSearchQueryText(baseText);
+    const expandedTokens = Array.from(new Set(expandedStr.split(' ').filter(t => t.length > 0)));
+    return {
+        raw,
+        norm: normRaw,
+        textNorm: aliasMapped ? normalizeSearchText(aliasMapped) : baseText,
+        hasAlias: !!aliasMapped,
+        tokens,
+        expandedTokens,
+        targetEp
+    };
+}
+
+function boundedLevenshtein(a, b, maxDist = 2) {
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+    if (la === 0) return lb;
+    if (lb === 0) return la;
+
+    let prev = new Array(lb + 1);
+    let curr = new Array(lb + 1);
+    for (let j = 0; j <= lb; j++) prev[j] = j;
+
+    for (let i = 1; i <= la; i++) {
+        curr[0] = i;
+        let rowMin = curr[0];
+        const ca = a.charCodeAt(i - 1);
+        for (let j = 1; j <= lb; j++) {
+            const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+            const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+            curr[j] = val;
+            if (val < rowMin) rowMin = val;
+        }
+        if (rowMin > maxDist) return maxDist + 1;
+        const tmp = prev;
+        prev = curr;
+        curr = tmp;
+    }
+    return prev[lb];
+}
+
+function buildSearchHaystackForEpisode(video) {
+    if (video._searchCache) return video._searchCache;
+    const titleNorm = normalizeSearchText(video.title || '');
+    const seriesNorm = normalizeSearchText(video.series || (!video._isAnime ? getSeriesName(video.title || '') : ''));
+    const catsNorm = Array.isArray(video.categories) ? normalizeSearchText(video.categories.join(' ')) : '';
+    const descNorm = video.description ? normalizeSearchText(video.description).slice(0, 260) : '';
+    const slugNorm = video.seriesSlug ? normalizeSearchText(video.seriesSlug.replace(/-/g, ' ')) : '';
+    const combined = `${titleNorm} ${seriesNorm} ${catsNorm} ${slugNorm} ${descNorm}`.trim();
+    const wordSet = new Set(combined.split(' ').filter(w => w.length >= 2));
+    const epNum = video._isAnime ? (video.epNum || 0) : getEpisodeNumber(video.title || '');
+    video._searchCache = { titleNorm, seriesNorm, catsNorm, slugNorm, descNorm, combined, wordSet, epNum };
+    return video._searchCache;
+}
+
+function rebuildSearchIndex() {
+    const seriesMap = {};
+    const combinedPool = [...(allVideos || []), ...(allAnimeVideos || [])];
+    combinedPool.forEach(v => {
+        buildSearchHaystackForEpisode(v);
+        const sName = v._isAnime ? (v.series || getSeriesName(v.title)) : getSeriesName(v.title);
+        if (!sName) return;
+        const decodedName = decodeHTMLEntities(sName).trim();
+        if (!decodedName) return;
+        const key = v._isAnime && v.seriesSlug ? `anime:${v.seriesSlug}` : `donghua:${decodedName.toLowerCase()}`;
+        if (!seriesMap[key]) {
+            seriesMap[key] = {
+                key,
+                name: decodedName,
+                seriesSlug: v.seriesSlug || '',
+                _isAnime: !!v._isAnime,
+                isMovie: Array.isArray(v.categories) && v.categories.some(c => String(c).toLowerCase() === 'movie'),
+                thumbnail: v.thumbnail || 'logo.png',
+                pubDate: v.pubDate,
+                _timestamp: v._timestamp || 0,
+                categories: Array.isArray(v.categories) ? v.categories : [],
+                episodes: [],
+                latestEp: v,
+                titleNorm: normalizeSearchText(decodedName),
+                catsNorm: '',
+                searchNorm: '',
+                wordSet: null
+            };
+        }
+        const entry = seriesMap[key];
+        entry.episodes.push(v);
+        if ((v._timestamp || 0) >= entry._timestamp) {
+            if (v.thumbnail) entry.thumbnail = v.thumbnail;
+            entry.pubDate = v.pubDate;
+            entry._timestamp = v._timestamp || 0;
+            entry.latestEp = v;
+        }
+    });
+
+    searchSeriesIndex = Object.values(seriesMap).map(s => {
+        const catsNorm = normalizeSearchText(s.categories.join(' '));
+        const slugNorm = s.seriesSlug ? normalizeSearchText(s.seriesSlug.replace(/-/g, ' ')) : '';
+        const extraAliases = Object.entries(SEARCH_ALIASES)
+            .filter(([k, val]) => s.titleNorm.includes(k) || normalizeSearchText(val).split(' ').every(w => s.titleNorm.includes(w)))
+            .map(([k]) => k)
+            .join(' ');
+        const searchNorm = `${s.titleNorm} ${catsNorm} ${slugNorm} ${extraAliases}`.trim();
+        s.catsNorm = catsNorm;
+        s.searchNorm = searchNorm;
+        s.wordSet = new Set(searchNorm.split(' ').filter(w => w.length >= 2));
+        return s;
+    });
+}
+
+function tokenMatchesFuzzy(token, haystackText, wordSet) {
+    if (haystackText.includes(token)) return 2; // direct substring/prefix match
+    if (token.length < 4 || !wordSet) return 0;
+    const maxDist = token.length >= 7 ? 2 : 1;
+    for (const w of wordSet) {
+        if (Math.abs(w.length - token.length) > maxDist) continue;
+        if (boundedLevenshtein(token, w, maxDist) <= maxDist) return 1;
+    }
+    return 0;
+}
+
+function scoreNormalizedTarget(titleNorm, haystackText, wordSet, epNum, parsed) {
+    if (!parsed || !parsed.norm) return 0;
+    let score = 0;
+
+    // 1. Phrase / alias / exact title checks
+    const primaryQuery = parsed.hasAlias ? parsed.textNorm : (parsed.textNorm || parsed.norm);
+    if (titleNorm === primaryQuery || titleNorm === parsed.norm) {
+        score += 300;
+    } else if (titleNorm.startsWith(primaryQuery) || (parsed.tokens.length >= 1 && titleNorm.startsWith(parsed.tokens.join(' ')))) {
+        score += 210;
+    } else if (titleNorm.includes(primaryQuery) || (parsed.tokens.length > 0 && titleNorm.includes(parsed.tokens.join(' ')))) {
+        score += 150;
+    } else if (haystackText.includes(primaryQuery)) {
+        score += 95;
+    }
+
+    // 2. Multi-word token matching (with alias expansion + fuzzy typo tolerance)
+    let strictMatches = 0;
+    let fuzzyMatches = 0;
+    const queryTokens = parsed.hasAlias
+        ? parsed.textNorm.split(' ').filter(t => t.length > 1)
+        : parsed.tokens.filter(t => t.length >= 1);
+
+    for (const tok of queryTokens) {
+        if (titleNorm.includes(tok)) {
+            strictMatches++;
+            score += 32;
+        } else {
+            const matchType = tokenMatchesFuzzy(tok, haystackText, wordSet);
+            if (matchType === 2) {
+                strictMatches++;
+                score += 20;
+            } else if (matchType === 1) {
+                fuzzyMatches++;
+                score += 12;
+            }
+        }
+    }
+
+    const totalToks = queryTokens.length;
+    if (totalToks > 0) {
+        const covered = strictMatches + fuzzyMatches;
+        // Reject when too few tokens match unless an alias phrase already matched
+        if (covered === 0 && score < 90) return 0;
+        if (totalToks >= 2 && covered < Math.ceil(totalToks * 0.6) && score < 120) return 0;
+        if (covered === totalToks) score += 70;
+    }
+
+    // 3. Episode number boost if user included an episode number in query
+    if (parsed.targetEp !== null) {
+        if (epNum === parsed.targetEp) score += 260;
+        else if (String(epNum).startsWith(String(parsed.targetEp))) score += 35;
+    }
+
+    return score;
+}
+
+function getSearchScore(video, keywordOrParsed) {
+    const parsed = typeof keywordOrParsed === 'string' ? parseSearchQuery(keywordOrParsed) : keywordOrParsed;
+    if (!parsed || !parsed.norm) return 0;
+    const h = buildSearchHaystackForEpisode(video);
+    return scoreNormalizedTarget(h.titleNorm, h.combined, h.wordSet, h.epNum, parsed);
+}
+
+function getSeriesSearchScore(seriesObj, parsed) {
+    if (!parsed || !parsed.norm) return 0;
+    const titleNorm = seriesObj.titleNorm || normalizeSearchText(seriesObj.name || '');
+    const haystack = seriesObj.searchNorm || `${titleNorm} ${normalizeSearchText((seriesObj.categories || []).join(' '))}`;
+    const wordSet = seriesObj.wordSet || new Set(haystack.split(' ').filter(w => w.length >= 2));
+    return scoreNormalizedTarget(titleNorm, haystack, wordSet, null, parsed);
+}
+
+function getSpellingSuggestion(rawQuery) {
+    const parsed = parseSearchQuery(rawQuery);
+    if (!parsed.norm || parsed.norm.length < 3) return null;
+    if (SEARCH_ALIASES[parsed.norm]) return null;
+    if (!searchSeriesIndex || searchSeriesIndex.length === 0) rebuildSearchIndex();
+
+    let bestSeries = null;
+    let bestDist = Infinity;
+    const q = parsed.textNorm || parsed.norm;
+
+    for (const s of searchSeriesIndex) {
+        const words = s.titleNorm.split(' ');
+        // Compare against full title prefix or individual distinctive words
+        const dFull = boundedLevenshtein(q, s.titleNorm.slice(0, Math.max(q.length + 2, 10)), 3);
+        if (dFull <= 2 && dFull < bestDist) {
+            bestDist = dFull;
+            bestSeries = s.name;
+        }
+        if (parsed.tokens.length === 1 && q.length >= 4) {
+            for (const w of words) {
+                if (w.length < 4) continue;
+                const dw = boundedLevenshtein(q, w, 2);
+                if (dw <= 2 && dw < bestDist) {
+                    bestDist = dw;
+                    bestSeries = s.name;
+                }
+            }
+        }
+    }
+    return bestSeries;
+}
+
+function getRecentSearches() {
+    try {
+        const raw = safeLocalStorage.getItem(RECENT_SEARCHES_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveRecentSearch(term) {
+    const clean = (term || '').trim();
+    if (!clean || clean.length < 2) return;
+    let list = getRecentSearches().filter(x => x.toLowerCase() !== clean.toLowerCase());
+    list.unshift(clean);
+    list = list.slice(0, 6);
+    safeLocalStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list));
+}
+
+function escapeHtmlSafe(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function highlightSearchMatches(text, parsed) {
+    const safe = escapeHtmlSafe(text);
+    if (!parsed || !parsed.tokens || parsed.tokens.length === 0) return safe;
+    const validToks = parsed.tokens.filter(t => t.length >= 2).slice(0, 5);
+    if (validToks.length === 0) return safe;
+    try {
+        const pattern = new RegExp(`(${validToks.map(escapeRegExp).join('|')})`, 'gi');
+        return safe.replace(pattern, '<mark>$1</mark>');
+    } catch (e) {
+        return safe;
+    }
+}
+
+function updateSearchBoxControlsUI() {
+    const clearBtn = document.getElementById('search-clear-btn');
+    const kbd = document.getElementById('search-kbd');
+    const hasText = !!(searchInput && searchInput.value.trim().length > 0);
+    if (clearBtn) clearBtn.style.display = hasText ? 'inline-flex' : 'none';
+    if (kbd) kbd.style.display = hasText ? 'none' : '';
+}
+
+function closeSearchSuggestions() {
+    const box = document.getElementById('search-suggestions');
+    if (box) box.style.display = 'none';
+    if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
+    activeSuggestionIndex = -1;
+}
+
+function openSeriesOrEpisodeFromSuggestion(item) {
+    closeSearchSuggestions();
+    if (item.type === 'chip') {
+        searchInput.value = item.value;
+        saveRecentSearch(item.value);
+        updateSearchBoxControlsUI();
+        if (window.location.hash.startsWith('#watch')) {
+            window.location.hash = '';
+            hideWatchView();
+        }
+        applyFiltersAndSearch();
+        scrollToCatalogQuick();
+        return;
+    }
+    if (item.type === 'all') {
+        saveRecentSearch(searchInput.value.trim());
+        activeSourceFilter = 'all';
+        updateSourcePillsUI('all');
+        currentView = 'episodes';
+        if (sortContainer) sortContainer.style.display = 'none';
+        if (window.location.hash.startsWith('#watch')) {
+            window.location.hash = '';
+            hideWatchView();
+        }
+        applyFiltersAndSearch();
+        scrollToCatalogQuick();
+        return;
+    }
+    if (item.type === 'episode' && item.video) {
+        saveRecentSearch(searchInput.value.trim());
+        window.location.hash = getVideoHashUrl(item.video);
+        return;
+    }
+    if (item.type === 'series' && item.series) {
+        saveRecentSearch(item.series.name);
+        if (item.series._isAnime && item.series.latestEp) {
+            window.location.hash = getVideoHashUrl(item.series.latestEp);
+        } else {
+            searchInput.value = item.series.name;
+            updateSearchBoxControlsUI();
+            activeSourceFilter = 'all';
+            updateSourcePillsUI('all');
+            currentView = 'episodes';
+            if (window.location.hash.startsWith('#watch')) {
+                window.location.hash = '';
+                hideWatchView();
+            }
+            applyFiltersAndSearch();
+            scrollToCatalogQuick();
+        }
+    }
+}
+
+function scrollToCatalogQuick() {
+    const catalogSection = document.getElementById('catalog-section');
+    if (catalogSection) {
+        const header = document.querySelector('.header');
+        const headerHeight = header ? header.offsetHeight : 80;
+        const offset = catalogSection.getBoundingClientRect().top + window.pageYOffset - headerHeight - 15;
+        window.scrollTo({ top: offset, behavior: 'smooth' });
+    }
+}
+
+function renderSearchSuggestions(rawQuery) {
+    const container = document.getElementById('search-suggestions');
+    if (!container) return;
+
+    if (!searchSeriesIndex || searchSeriesIndex.length === 0) {
+        rebuildSearchIndex();
+    }
+
+    const q = (rawQuery || '').trim();
+    currentSuggestionItems = [];
+    activeSuggestionIndex = -1;
+
+    if (!q) {
+        const recent = getRecentSearches();
+        let html = '';
+        if (recent.length > 0) {
+            html += `<div class="search-sug-header"><span>Recent Searches</span><button type="button" class="search-sug-clear-recent" id="clear-recent-searches-btn">Clear</button></div>`;
+            html += `<div class="search-sug-chips">` + recent.map(r =>
+                `<button type="button" class="search-chip" data-chip="${escapeHtmlSafe(r)}">${escapeHtmlSafe(r)}</button>`
+            ).join('') + `</div>`;
+        }
+        html += `<div class="search-sug-header"><span>Popular &amp; Quick Jumps</span></div>`;
+        html += `<div class="search-sug-chips">` + POPULAR_SEARCH_CHIPS.map(p =>
+            `<button type="button" class="search-chip" data-chip="${escapeHtmlSafe(p)}">${escapeHtmlSafe(p)}</button>`
+        ).join('') + `</div>`;
+
+        container.innerHTML = html;
+        container.style.display = 'block';
+        if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+
+        const clearRecentBtn = container.querySelector('#clear-recent-searches-btn');
+        if (clearRecentBtn) {
+            clearRecentBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                safeLocalStorage.setItem(RECENT_SEARCHES_KEY, '[]');
+                renderSearchSuggestions('');
+            });
+        }
+        container.querySelectorAll('.search-chip').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                openSeriesOrEpisodeFromSuggestion({ type: 'chip', value: btn.dataset.chip });
+            });
+        });
+        return;
+    }
+
+    const parsed = parseSearchQuery(q);
+    const seriesMatches = searchSeriesIndex
+        .map(s => ({ series: s, score: getSeriesSearchScore(s, parsed) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => (b.score - a.score) || ((b.series._timestamp || 0) - (a.series._timestamp || 0)))
+        .slice(0, 6);
+
+    const combinedEpisodes = [...(allVideos || []), ...(allAnimeVideos || [])];
+    const epScored = combinedEpisodes
+        .map(v => ({ video: v, score: getSearchScore(v, parsed) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return (b.video._timestamp || 0) - (a.video._timestamp || 0);
+        });
+
+    const topEpisodes = epScored.slice(0, parsed.targetEp !== null ? 5 : 4);
+
+    if (seriesMatches.length === 0 && topEpisodes.length === 0) {
+        const spellHint = getSpellingSuggestion(q);
+        let emptyHtml = `<div class="search-sug-header"><span>No instant matches for "${escapeHtmlSafe(q)}"</span></div>`;
+        if (spellHint) {
+            emptyHtml += `<div class="search-sug-chips"><button type="button" class="search-chip" data-chip="${escapeHtmlSafe(spellHint)}">Did you mean: ${escapeHtmlSafe(spellHint)}?</button></div>`;
+        }
+        container.innerHTML = emptyHtml;
+        container.style.display = 'block';
+        if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+        container.querySelectorAll('.search-chip').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                openSeriesOrEpisodeFromSuggestion({ type: 'chip', value: btn.dataset.chip });
+            });
+        });
+        return;
+    }
+
+    let html = '';
+    if (seriesMatches.length > 0) {
+        html += `<div class="search-sug-header"><span>Matching Series &amp; Movies</span><span>${seriesMatches.length}</span></div>`;
+        seriesMatches.forEach(({ series }) => {
+            const idx = currentSuggestionItems.length;
+            currentSuggestionItems.push({ type: 'series', series });
+            const badgeClass = series.isMovie ? 'movie' : (series._isAnime ? 'anime' : 'donghua');
+            const badgeText = series.isMovie ? 'MOVIE' : (series._isAnime ? 'ANIME' : 'DONGHUA');
+            const epLabel = series.episodes.length > 1 ? `${series.episodes.length} Episodes` : '1 Episode / Movie';
+            html += `
+                <div class="search-sug-item" data-sug-idx="${idx}" role="option">
+                    <img class="search-sug-thumb" src="${escapeHtmlSafe(series.thumbnail || 'logo.png')}" data-series-slug="${escapeHtmlSafe(series.seriesSlug || '')}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${escapeHtmlSafe(series.name)}">
+                    <div class="search-sug-info">
+                        <div class="search-sug-title">${highlightSearchMatches(series.name, parsed)}</div>
+                        <div class="search-sug-meta">
+                            <span class="search-sug-badge ${badgeClass}">${badgeText}</span>
+                            <span>${epLabel}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    if (topEpisodes.length > 0) {
+        html += `<div class="search-sug-header"><span>${parsed.targetEp !== null ? `Episode ${parsed.targetEp} Matches` : 'Direct Episodes'}</span><span>${epScored.length} total</span></div>`;
+        topEpisodes.forEach(({ video }) => {
+            const idx = currentSuggestionItems.length;
+            currentSuggestionItems.push({ type: 'episode', video });
+            const cleanTitle = sanitizeTitle(video.title);
+            const badgeClass = video._isAnime ? 'anime' : 'donghua';
+            const badgeText = video._isAnime ? 'ANIME' : 'DONGHUA';
+            const epTag = video._isAnime && video.epNum ? `Ep ${video.epNum}` : extractEpisodeText(video.title);
+            html += `
+                <div class="search-sug-item" data-sug-idx="${idx}" role="option">
+                    <img class="search-sug-thumb" src="${escapeHtmlSafe(video.thumbnail || 'logo.png')}" data-series-slug="${escapeHtmlSafe(video.seriesSlug || '')}" referrerpolicy="no-referrer" onerror="handleImageError(this);" alt="${escapeHtmlSafe(cleanTitle)}">
+                    <div class="search-sug-info">
+                        <div class="search-sug-title">${highlightSearchMatches(cleanTitle, parsed)}</div>
+                        <div class="search-sug-meta">
+                            <span class="search-sug-badge ${badgeClass}">${badgeText}</span>
+                            <span>${escapeHtmlSafe(epTag)}</span>
+                            <span>${escapeHtmlSafe(formatDate(video.pubDate))}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    const footerIdx = currentSuggestionItems.length;
+    currentSuggestionItems.push({ type: 'all' });
+    html += `<div class="search-sug-footer search-sug-item" data-sug-idx="${footerIdx}" role="option"><span>View all ${epScored.length} episode results for "${escapeHtmlSafe(q)}"</span><span>Enter &crarr;</span></div>`;
+
+    container.innerHTML = html;
+    container.style.display = 'block';
+    if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+
+    container.querySelectorAll('.search-sug-item').forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const i = parseInt(el.dataset.sugIdx, 10);
+            if (!isNaN(i) && currentSuggestionItems[i]) {
+                openSeriesOrEpisodeFromSuggestion(currentSuggestionItems[i]);
+            }
+        });
+    });
+}
+
+function handleSearchInputDebounced() {
+    updateSearchBoxControlsUI();
+    const val = searchInput ? searchInput.value : '';
+    clearTimeout(searchSuggestDebounceTimer);
+    searchSuggestDebounceTimer = setTimeout(() => {
+        renderSearchSuggestions(val);
+    }, 45);
+
+    clearTimeout(searchFilterDebounceTimer);
+    searchFilterDebounceTimer = setTimeout(() => {
+        applyFiltersAndSearch();
+    }, 115);
+}
+
+function applyInitialUrlSearch() {
+    if (initialUrlSearchApplied || !searchInput) return;
+    initialUrlSearchApplied = true;
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get('q') || '').trim();
+        if (q) {
+            searchInput.value = q;
+            updateSearchBoxControlsUI();
+            activeSourceFilter = 'all';
+            updateSourcePillsUI('all');
+        }
+    } catch (e) {}
+}
+
 // Apply searches and filter badges
 function applyFiltersAndSearch() {
     currentPage = 1;
+    updateSearchBoxControlsUI();
     if (currentView === 'anime') {
         applyFiltersAndSearchAnime();
     } else {
@@ -715,34 +1362,31 @@ function updateSourcePillsUI(source) {
 }
 
 function applyFiltersAndSearchEpisodes() {
-    const keyword = searchInput.value.toLowerCase().trim();
+    const rawKeyword = searchInput ? searchInput.value.trim() : '';
+    const parsed = parseSearchQuery(rawKeyword);
+    const hasQuery = !!parsed.norm;
     const pool = getActiveEpisodePool(true);
+    lastCrossCatalogMatchCount = 0;
 
     filteredVideos = pool.filter(video => {
-        const matchesSearch = !keyword || 
-                              (video.title && video.title.toLowerCase().includes(keyword)) || 
-                              (video.series && video.series.toLowerCase().includes(keyword)) ||
-                              (video.description && video.description.toLowerCase().includes(keyword));
-        
-        const matchesCategory = activeFilter === 'All' || 
+        const matchesSearch = !hasQuery || getSearchScore(video, parsed) > 0;
+        const matchesCategory = activeFilter === 'All' ||
                                 (video.categories && video.categories.some(c => typeof c === 'string' && c.toLowerCase() === activeFilter.toLowerCase()));
-        
+
         let matchesNavFilter = true;
         if (activeNavFilter === 'Favorites') {
             matchesNavFilter = userFavorites.includes(video.link);
         } else if (activeNavFilter === 'History') {
             matchesNavFilter = userWatched.includes(video.link);
         }
-        
-        // Filter by release day if active
+
         let matchesDay = true;
         if (activeScheduleDay) {
             if (video.pubDate) {
                 const dateObj = new Date(video.pubDate);
                 if (!isNaN(dateObj.getTime())) {
                     const daysMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                    const videoDayName = daysMap[dateObj.getDay()];
-                    matchesDay = (videoDayName === activeScheduleDay);
+                    matchesDay = (daysMap[dateObj.getDay()] === activeScheduleDay);
                 } else {
                     matchesDay = false;
                 }
@@ -750,13 +1394,30 @@ function applyFiltersAndSearchEpisodes() {
                 matchesDay = false;
             }
         }
-        
+
         return matchesSearch && matchesCategory && matchesDay && matchesNavFilter;
     });
 
+    if (hasQuery && filteredVideos.length === 0 && activeSourceFilter !== 'all') {
+        const bothPool = [...allVideos, ...allAnimeVideos];
+        lastCrossCatalogMatchCount = bothPool.filter(v => getSearchScore(v, parsed) > 0).length;
+    }
+
+    if (catalogHeading && activeNavFilter === 'All') {
+        if (hasQuery) {
+            catalogHeading.textContent = `Search Results for "${rawKeyword}" (${filteredVideos.length})`;
+        } else if (activeSourceFilter === 'donghua') {
+            catalogHeading.textContent = 'Latest Donghua';
+        } else if (activeSourceFilter === 'anime') {
+            catalogHeading.textContent = 'Latest Anime (Sub & HD)';
+        } else {
+            catalogHeading.textContent = 'Latest Release';
+        }
+    }
+
     // Prevent backfilled anime episodes from flooding/scattering the Latest Release feed:
     // When browsing unsearched feed (not Favorites/History), keep only the latest episode per Anime series.
-    if (!keyword && activeNavFilter === 'All' && !activeScheduleDay && activeFilter === 'All') {
+    if (!hasQuery && activeNavFilter === 'All' && !activeScheduleDay && activeFilter === 'All') {
         const sortedByTime = [...filteredVideos].sort((a, b) => (b._timestamp || 0) - (a._timestamp || 0));
         const seenAnimeSeries = new Set();
         filteredVideos = sortedByTime.filter(v => {
@@ -766,12 +1427,14 @@ function applyFiltersAndSearchEpisodes() {
             seenAnimeSeries.add(sKey);
             return true;
         });
-    } else if (keyword) {
-        // Group matched episodes cleanly by series and sort strictly 1, 2, 3, 4...
+    } else if (hasQuery) {
+        // Rank by relevance (with target episode pinning + series grouping 1, 2, 3...)
         filteredVideos.sort((a, b) => {
-            const scoreA = Math.floor(getSearchScore(a, keyword) / 25);
-            const scoreB = Math.floor(getSearchScore(b, keyword) / 25);
-            if (scoreB !== scoreA) return scoreB - scoreA;
+            const rawScoreA = getSearchScore(a, parsed);
+            const rawScoreB = getSearchScore(b, parsed);
+            const bucketA = Math.floor(rawScoreA / 25);
+            const bucketB = Math.floor(rawScoreB / 25);
+            if (bucketB !== bucketA) return bucketB - bucketA;
             const serA = (a._isAnime ? (a.series || '') : getSeriesName(a.title || '')).toLowerCase();
             const serB = (b._isAnime ? (b.series || '') : getSeriesName(b.title || '')).toLowerCase();
             if (serA && serB && serA === serB) {
@@ -789,8 +1452,11 @@ function applyFiltersAndSearchEpisodes() {
 }
 
 function applyFiltersAndSearchAnime() {
-    const keyword = searchInput.value.toLowerCase().trim();
-    
+    const rawKeyword = searchInput ? searchInput.value.trim() : '';
+    const parsed = parseSearchQuery(rawKeyword);
+    const hasQuery = !!parsed.norm;
+    lastCrossCatalogMatchCount = 0;
+
     // Group active source catalog by series name
     const sourcePool = activeSourceFilter === 'anime'
         ? allAnimeVideos
@@ -812,10 +1478,10 @@ function applyFiltersAndSearchAnime() {
                         pubDate: v.pubDate,
                         _timestamp: v._timestamp,
                         categories: v.categories || [],
-                        episodes: []
+                        episodes: [],
+                        titleNorm: normalizeSearchText(decodedName)
                     };
                 }
-                // Keep the latest thumbnail and pubDate
                 if (v._timestamp > seriesMap[groupKey]._timestamp) {
                     if (v.thumbnail) seriesMap[groupKey].thumbnail = v.thumbnail;
                     seriesMap[groupKey].pubDate = v.pubDate;
@@ -825,80 +1491,51 @@ function applyFiltersAndSearchAnime() {
             }
         }
     });
-    
+
     const allSeries = Object.values(seriesMap);
-    
-    // Filter
+
     filteredSeries = allSeries.filter(series => {
-        const matchesSearch = !keyword || series.name.toLowerCase().includes(keyword);
-        const matchesCategory = activeFilter === 'All' || 
+        const matchesSearch = !hasQuery || getSeriesSearchScore(series, parsed) > 0;
+        const matchesCategory = activeFilter === 'All' ||
                                 (series.categories && series.categories.includes(activeFilter));
         return matchesSearch && matchesCategory;
     });
-    
-    // Sort
-    const sortVal = catalogSort ? catalogSort.value : 'newest';
-    if (sortVal === 'newest') {
-        filteredSeries.sort((a, b) => b._timestamp - a._timestamp);
-    } else if (sortVal === 'oldest') {
-        filteredSeries.sort((a, b) => a._timestamp - b._timestamp);
-    } else if (sortVal === 'az') {
-        filteredSeries.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortVal === 'za') {
-        filteredSeries.sort((a, b) => b.name.localeCompare(a.name));
-    }
-    
-    renderCatalogGridAnime();
-}
 
-// Calculate search relevance score for ranking results
-function getSearchScore(video, keyword) {
-    const title = video.title.toLowerCase();
-    const desc = video.description ? video.description.toLowerCase() : '';
-    let score = 0;
-    
-    // 1. Exact title match (highest priority)
-    if (title === keyword) {
-        score += 200;
+    if (hasQuery && filteredSeries.length === 0 && activeSourceFilter !== 'all') {
+        if (!searchSeriesIndex || searchSeriesIndex.length === 0) rebuildSearchIndex();
+        lastCrossCatalogMatchCount = searchSeriesIndex.filter(s => getSeriesSearchScore(s, parsed) > 0).length;
     }
-    // 2. Title starts with keyword phrase
-    else if (title.startsWith(keyword)) {
-        score += 150;
-    }
-    // 3. Title contains full keyword phrase
-    else if (title.includes(keyword)) {
-        score += 100;
-    }
-    
-    // 4. Word boundary matches (e.g. searching 'Episode 1' matches 'Episode 1' but scores higher than 'Episode 10')
-    try {
-        const escaped = escapeRegExp(keyword);
-        const regex = new RegExp('\\b' + escaped + '\\b', 'i');
-        if (regex.test(title)) {
-            score += 50;
+
+    if (catalogHeading && activeNavFilter === 'All') {
+        if (hasQuery) {
+            catalogHeading.textContent = `Series Results for "${rawKeyword}" (${filteredSeries.length})`;
+        } else {
+            catalogHeading.textContent = 'All Anime Series';
         }
-    } catch (e) {
-        // Fallback if regex generation fails
     }
-    
-    // 5. Multi-term match (individual terms matching)
-    const terms = keyword.split(/\s+/).filter(t => t.length > 1);
-    let matchedTerms = 0;
-    terms.forEach(term => {
-        if (title.includes(term)) {
-            matchedTerms++;
+
+    // Sort
+    if (hasQuery) {
+        filteredSeries.sort((a, b) => {
+            const sa = getSeriesSearchScore(a, parsed);
+            const sb = getSeriesSearchScore(b, parsed);
+            if (sb !== sa) return sb - sa;
+            return (b._timestamp || 0) - (a._timestamp || 0);
+        });
+    } else {
+        const sortVal = catalogSort ? catalogSort.value : 'newest';
+        if (sortVal === 'newest') {
+            filteredSeries.sort((a, b) => b._timestamp - a._timestamp);
+        } else if (sortVal === 'oldest') {
+            filteredSeries.sort((a, b) => a._timestamp - b._timestamp);
+        } else if (sortVal === 'az') {
+            filteredSeries.sort((a, b) => a.name.localeCompare(b.name));
+        } else if (sortVal === 'za') {
+            filteredSeries.sort((a, b) => b.name.localeCompare(a.name));
         }
-    });
-    if (terms.length > 0) {
-        score += (matchedTerms / terms.length) * 30;
     }
-    
-    // 6. Description match (low priority helper)
-    if (desc.includes(keyword)) {
-        score += 10;
-    }
-    
-    return score;
+
+    renderCatalogGridAnime();
 }
 
 // Helper to escape regex special characters
@@ -927,11 +1564,53 @@ function renderCatalogGridEpisodes() {
     const paginationContainer = document.getElementById('pagination-container');
     
     if (filteredVideos.length === 0) {
+        const rawQ = searchInput ? searchInput.value.trim() : '';
+        const spellHint = rawQ ? getSpellingSuggestion(rawQ) : null;
+        let actionsHtml = '';
+        if (lastCrossCatalogMatchCount > 0) {
+            actionsHtml += `<button type="button" class="btn btn-primary btn-sm" id="search-switch-all-btn">Search Across Donghua &amp; Anime (${lastCrossCatalogMatchCount} found)</button>`;
+        }
+        if (spellHint) {
+            actionsHtml += `<button type="button" class="btn btn-outline btn-sm" id="search-spell-btn" data-suggest="${escapeHtmlSafe(spellHint)}">Did you mean: ${escapeHtmlSafe(spellHint)}?</button>`;
+        }
+        if (rawQ || activeFilter !== 'All' || activeScheduleDay) {
+            actionsHtml += `<button type="button" class="btn btn-outline btn-sm" id="search-reset-all-btn">Reset Search &amp; Filters</button>`;
+        }
         catalogGrid.innerHTML = `
             <div class="loading-state">
-                <p>🔍 No videos match your current search/filters.</p>
+                <p>🔍 No videos match your current search/filters${rawQ ? ` for "${escapeHtmlSafe(rawQ)}"` : ''}.</p>
+                ${actionsHtml ? `<div class="search-empty-actions">${actionsHtml}</div>` : ''}
             </div>
         `;
+        const switchAllBtn = document.getElementById('search-switch-all-btn');
+        if (switchAllBtn) {
+            switchAllBtn.addEventListener('click', () => {
+                activeSourceFilter = 'all';
+                updateSourcePillsUI('all');
+                activeFilter = 'All';
+                activeScheduleDay = null;
+                applyFiltersAndSearch();
+            });
+        }
+        const spellBtn = document.getElementById('search-spell-btn');
+        if (spellBtn) {
+            spellBtn.addEventListener('click', () => {
+                searchInput.value = spellBtn.dataset.suggest || '';
+                saveRecentSearch(searchInput.value);
+                applyFiltersAndSearch();
+            });
+        }
+        const resetBtn = document.getElementById('search-reset-all-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                activeFilter = 'All';
+                activeScheduleDay = null;
+                document.querySelectorAll('.schedule-btn').forEach(b => b.classList.remove('active'));
+                generateFilterTags();
+                applyFiltersAndSearch();
+            });
+        }
         if (paginationContainer) paginationContainer.style.display = 'none';
         return;
     }
@@ -1008,11 +1687,51 @@ function renderCatalogGridAnime() {
     const paginationContainer = document.getElementById('pagination-container');
     
     if (filteredSeries.length === 0) {
+        const rawQ = searchInput ? searchInput.value.trim() : '';
+        const spellHint = rawQ ? getSpellingSuggestion(rawQ) : null;
+        let actionsHtml = '';
+        if (lastCrossCatalogMatchCount > 0) {
+            actionsHtml += `<button type="button" class="btn btn-primary btn-sm" id="anime-search-switch-all-btn">Search Across Donghua &amp; Anime (${lastCrossCatalogMatchCount} series)</button>`;
+        }
+        if (spellHint) {
+            actionsHtml += `<button type="button" class="btn btn-outline btn-sm" id="anime-search-spell-btn" data-suggest="${escapeHtmlSafe(spellHint)}">Did you mean: ${escapeHtmlSafe(spellHint)}?</button>`;
+        }
+        if (rawQ || activeFilter !== 'All') {
+            actionsHtml += `<button type="button" class="btn btn-outline btn-sm" id="anime-search-reset-btn">Reset Search &amp; Filters</button>`;
+        }
         catalogGrid.innerHTML = `
             <div class="loading-state">
-                <p>🎬 No anime series match your current search/filters.</p>
+                <p>🎬 No anime series match your current search/filters${rawQ ? ` for "${escapeHtmlSafe(rawQ)}"` : ''}.</p>
+                ${actionsHtml ? `<div class="search-empty-actions">${actionsHtml}</div>` : ''}
             </div>
         `;
+        const switchAllBtn = document.getElementById('anime-search-switch-all-btn');
+        if (switchAllBtn) {
+            switchAllBtn.addEventListener('click', () => {
+                activeSourceFilter = 'all';
+                updateSourcePillsUI('all');
+                currentView = 'episodes';
+                activeFilter = 'All';
+                applyFiltersAndSearch();
+            });
+        }
+        const spellBtn = document.getElementById('anime-search-spell-btn');
+        if (spellBtn) {
+            spellBtn.addEventListener('click', () => {
+                searchInput.value = spellBtn.dataset.suggest || '';
+                saveRecentSearch(searchInput.value);
+                applyFiltersAndSearch();
+            });
+        }
+        const resetBtn = document.getElementById('anime-search-reset-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                activeFilter = 'All';
+                generateFilterTags();
+                applyFiltersAndSearch();
+            });
+        }
         if (paginationContainer) paginationContainer.style.display = 'none';
         return;
     }
@@ -2486,8 +3205,61 @@ function populateDrawerAccordions() {
 
 // Set up UI Event listeners
 function setupEventListeners() {
-    // Search
-    searchInput.addEventListener('input', applyFiltersAndSearch);
+    // Search v2: Debounced live search, autocomplete dropdown & keyboard controls
+    searchInput.addEventListener('input', handleSearchInputDebounced);
+    searchInput.addEventListener('focus', () => {
+        renderSearchSuggestions(searchInput.value);
+    });
+    const clearSearchBtn = document.getElementById('search-clear-btn');
+    if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            updateSearchBoxControlsUI();
+            applyFiltersAndSearch();
+            renderSearchSuggestions('');
+            searchInput.focus();
+        });
+    }
+    searchInput.addEventListener('keydown', (e) => {
+        const sugBox = document.getElementById('search-suggestions');
+        const isOpen = sugBox && sugBox.style.display !== 'none';
+        if (e.key === 'Escape') {
+            closeSearchSuggestions();
+            return;
+        }
+        if (isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentSuggestionItems.length > 0) {
+            e.preventDefault();
+            if (e.key === 'ArrowDown') {
+                activeSuggestionIndex = (activeSuggestionIndex + 1) % currentSuggestionItems.length;
+            } else {
+                activeSuggestionIndex = activeSuggestionIndex <= 0 ? currentSuggestionItems.length - 1 : activeSuggestionIndex - 1;
+            }
+            sugBox.querySelectorAll('.search-sug-item[data-sug-idx]').forEach(el => {
+                const match = parseInt(el.dataset.sugIdx, 10) === activeSuggestionIndex;
+                el.classList.toggle('active', match);
+                if (match) el.scrollIntoView({ block: 'nearest' });
+            });
+        }
+    });
+    document.addEventListener('click', (e) => {
+        const box = document.getElementById('search-box');
+        if (box && !box.contains(e.target)) {
+            closeSearchSuggestions();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable);
+        if (!isTyping && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+        }
+    });
     
     // Helper to scroll to catalog section cleanly without overlapping fixed header
     const scrollToCatalog = () => {
@@ -2762,9 +3534,17 @@ function setupEventListeners() {
         });
     }
     
-    // Search Enter key scroll trigger
-    searchInput.addEventListener('keypress', (e) => {
+    // Search Enter key scroll trigger / active suggestion selection
+    searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
+            const sugBox = document.getElementById('search-suggestions');
+            if (sugBox && sugBox.style.display !== 'none' && activeSuggestionIndex >= 0 && currentSuggestionItems[activeSuggestionIndex]) {
+                e.preventDefault();
+                openSeriesOrEpisodeFromSuggestion(currentSuggestionItems[activeSuggestionIndex]);
+                return;
+            }
+            closeSearchSuggestions();
+            saveRecentSearch(searchInput.value.trim());
             if (window.location.hash.startsWith('#watch')) {
                 window.location.hash = '';
                 hideWatchView();
@@ -2781,6 +3561,8 @@ function setupEventListeners() {
     const searchBtn = document.getElementById('search-btn');
     if (searchBtn) {
         searchBtn.addEventListener('click', () => {
+            closeSearchSuggestions();
+            saveRecentSearch(searchInput.value.trim());
             if (window.location.hash.startsWith('#watch')) {
                 window.location.hash = '';
                 hideWatchView();
@@ -4861,6 +5643,7 @@ async function loadAnimeDatabase() {
         }));
         allAnimeVideos.sort((a, b) => b._timestamp - a._timestamp);
         isAnimeCatalogLoaded = true;
+        rebuildSearchIndex();
 
         if (dbCount) {
             dbCount.textContent = `${allVideos.length} Donghua | ${allAnimeVideos.length} Anime`;
