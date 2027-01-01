@@ -3995,3 +3995,56 @@ body::before {
         display: none;
     }
 }
+/* Auth Gate & Password Reset UI */
+.auth-gate-box,
+.chat-signin-gate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.auth-gate-box {
+    margin-bottom: 1.25rem;
+}
+
+.chat-signin-gate {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    background: var(--bg-secondary);
+}
+
+.btn-sm {
+    padding: 6px 14px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap;
+}
+
+.auth-form-helper {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -6px;
+}
+
+.auth-forgot-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.auth-forgot-link:hover {
+    color: var(--accent-red);
+}

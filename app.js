@@ -3282,9 +3282,12 @@ function initAuth() {
                     }
                     
                     if (commentFormContainer) commentFormContainer.style.display = 'block';
-                    const commentGuestRow = document.getElementById('comment-guest-row');
-                    if (commentGuestRow) commentGuestRow.style.display = 'none';
-                    if (commentLoginPrompt) commentLoginPrompt.style.display = 'none';
+                    const commentSigninGate = document.getElementById('comment-signin-gate');
+                    if (commentSigninGate) commentSigninGate.style.display = 'none';
+                    if (typeof window.updateChatAuthGate === 'function') window.updateChatAuthGate(user);
+                    if (typeof window.applyPendingAuthAvatar === 'function') {
+                        await window.applyPendingAuthAvatar(user);
+                    }
                     
                     // Fetch favorites and history from Firestore
                     await syncFromFirestore();
@@ -3296,10 +3299,10 @@ function initAuth() {
                     if (navHistory) navHistory.style.display = 'none';
                     if (navbarUserAvatar) navbarUserAvatar.textContent = "👤";
                     
-                    if (commentFormContainer) commentFormContainer.style.display = 'block';
-                    const commentGuestRow = document.getElementById('comment-guest-row');
-                    if (commentGuestRow) commentGuestRow.style.display = 'flex';
-                    if (commentLoginPrompt) commentLoginPrompt.style.display = 'inline';
+                    if (commentFormContainer) commentFormContainer.style.display = 'none';
+                    const commentSigninGate = document.getElementById('comment-signin-gate');
+                    if (commentSigninGate) commentSigninGate.style.display = 'flex';
+                    if (typeof window.updateChatAuthGate === 'function') window.updateChatAuthGate(null);
                     
                     // Fall back to local storage
                     loadFromLocalStorage();
@@ -3363,52 +3366,78 @@ function initAuth() {
         });
     }
 
+    function formatAuthErrorMessage(err) {
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+            return 'Incorrect email or password. Use Forgot password? or Create Account if you are new.';
+        }
+        if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Please Sign In instead.';
+        if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+        if (code === 'auth/weak-password') return 'Password must be at least 6 characters long.';
+        if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment and try again.';
+        return (err && err.message) ? err.message : 'Authentication failed. Please try again.';
+    }
+
+    if (auth && typeof auth.getRedirectResult === 'function') {
+        auth.getRedirectResult().then(async (res) => {
+            if (res && res.user && typeof window.applyPendingAuthAvatar === 'function') {
+                await window.applyPendingAuthAvatar(res.user);
+            }
+        }).catch((err) => {
+            console.warn('Google redirect sign-in notice:', err);
+        });
+    }
+
+    const forgotBtn = document.getElementById('btn-forgot-password');
+    if (forgotBtn && loginError) {
+        forgotBtn.addEventListener('click', async () => {
+            const emailEl = document.getElementById('login-email');
+            const email = emailEl ? emailEl.value.trim() : '';
+            if (!email) {
+                loginError.style.color = '';
+                loginError.textContent = 'Enter your Email Address above, then click Forgot password?.';
+                loginError.style.display = 'block';
+                return;
+            }
+            if (!auth) return;
+            try {
+                await auth.sendPasswordResetEmail(email);
+                loginError.style.color = '#4ade80';
+                loginError.textContent = `Password reset email sent to ${email}. Check your inbox (and spam folder).`;
+                loginError.style.display = 'block';
+            } catch (err) {
+                loginError.style.color = '';
+                loginError.textContent = formatAuthErrorMessage(err);
+                loginError.style.display = 'block';
+            }
+        });
+    }
+
     // Login Form Submit
     if (loginForm && authModal && loginError) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
+            const submitBtn = document.getElementById('btn-login-submit');
             loginError.style.display = 'none';
+            loginError.style.color = '';
 
             if (auth) {
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
                 try {
                     const userCredential = await auth.signInWithEmailAndPassword(email, password);
                     const user = userCredential.user;
-                    
-                    // Enforce email verification check
-                    if (!user.emailVerified) {
-                        loginError.innerHTML = `Your email is not verified! Please click the verification link in your inbox. <a href="#" id="resend-verification" style="color: var(--accent-red); font-weight: 700; text-decoration: underline; margin-left: 5px;">Resend Verification Link</a>`;
-                        loginError.style.display = 'block';
-                        
-                        // Bind resend click handler
-                        setTimeout(() => {
-                            const resendBtn = document.getElementById('resend-verification');
-                            if (resendBtn) {
-                                resendBtn.addEventListener('click', async (evt) => {
-                                    evt.preventDefault();
-                                    try {
-                                        await user.sendEmailVerification();
-                                        alert("Verification link resent to your email inbox!");
-                                    } catch (resendErr) {
-                                        alert("Error resending verification link: " + resendErr.message);
-                                    }
-                                });
-                            }
-                        }, 100);
-                        
-                        await auth.signOut();
-                        return;
-                    }
-                    
                     if (typeof window.applyPendingAuthAvatar === 'function') {
                         await window.applyPendingAuthAvatar(user);
                     }
                     authModal.style.display = 'none';
                     loginForm.reset();
                 } catch (err) {
-                    loginError.textContent = err.message;
+                    loginError.textContent = formatAuthErrorMessage(err);
                     loginError.style.display = 'block';
+                } finally {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign In'; }
                 }
             } else {
                 loginError.textContent = "Authentication server not configured. Please see settings.";
@@ -3421,9 +3450,12 @@ function initAuth() {
     if (registerForm && authModal && registerError) {
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const usernameInput = document.getElementById('register-username');
+            const displayName = usernameInput ? usernameInput.value.trim().slice(0, 24) : '';
             const email = document.getElementById('register-email').value.trim();
             const password = document.getElementById('register-password').value;
             const confirmPassword = document.getElementById('register-confirm-password').value;
+            const submitBtn = document.getElementById('btn-register-submit');
             registerError.style.display = 'none';
 
             if (password !== confirmPassword) {
@@ -3433,25 +3465,24 @@ function initAuth() {
             }
 
             if (auth) {
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creating account...'; }
                 try {
                     const userCredential = await auth.createUserWithEmailAndPassword(email, password);
                     const user = userCredential.user;
-                    
+                    if (displayName) {
+                        try { await user.updateProfile({ displayName }); } catch {}
+                    }
                     if (typeof window.applyChosenCharacterBeforeVerify === 'function') {
                         await window.applyChosenCharacterBeforeVerify(user, email);
                     }
-                    // Send verification email on account creation
-                    await user.sendEmailVerification();
-                    alert("Account created successfully! A verification email has been sent. Please verify your email before logging in.");
-                    
-                    // Log out immediately until verified
-                    await auth.signOut();
-                    
+                    user.sendEmailVerification().catch(() => {});
                     authModal.style.display = 'none';
                     registerForm.reset();
                 } catch (err) {
-                    registerError.textContent = err.message;
+                    registerError.textContent = formatAuthErrorMessage(err);
                     registerError.style.display = 'block';
+                } finally {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Create Account'; }
                 }
             } else {
                 registerError.textContent = "Authentication server not configured. Please see settings.";
@@ -3633,12 +3664,14 @@ function initAuth() {
     window.applyPendingAuthAvatar = async function(user) {
         if (!user) return;
         const emailKey = 'fa_pending_avatar_' + (user.email || '').toLowerCase();
+        const savedRedirect = safeLocalStorage.getItem('fa_pending_avatar_');
         const savedPending = safeLocalStorage.getItem(emailKey);
-        const picked = selectedAuthAvatar || savedPending || '';
+        const picked = selectedAuthAvatar || savedPending || savedRedirect || '';
         if (picked) {
             try {
                 await user.updateProfile({ photoURL: toFirebaseAvatarUrl(picked) });
                 safeLocalStorage.removeItem(emailKey);
+                safeLocalStorage.removeItem('fa_pending_avatar_');
                 safeLocalStorage.setItem('fa_avatar_prompted_' + user.uid, '1');
                 if (navbarUserAvatar) renderUserAvatarInto(navbarUserAvatar, user.photoURL, '👤');
                 updateDrawerAuthState(user);
@@ -3758,7 +3791,7 @@ function initAuth() {
         });
     }
 
-    // Google Sign-In button click listener
+    // Google Sign-In button click listener (with automatic redirect fallback if popups are blocked)
     const btnGoogleSignin = document.getElementById('btn-google-signin');
     if (btnGoogleSignin) {
         btnGoogleSignin.addEventListener('click', async () => {
@@ -3771,20 +3804,29 @@ function initAuth() {
                         await window.applyPendingAuthAvatar(gRes.user);
                     }
                 } catch (err) {
+                    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+                        if (selectedAuthAvatar) safeLocalStorage.setItem('fa_pending_avatar_', selectedAuthAvatar);
+                        await auth.signInWithRedirect(provider);
+                        return;
+                    }
+                    if (err && err.code === 'auth/popup-closed-by-user') return;
                     console.error("Google SSO failed:", err);
-                    alert("Google Sign-In failed: " + err.message);
+                    if (loginError) {
+                        loginError.textContent = formatAuthErrorMessage(err);
+                        loginError.style.display = 'block';
+                    }
                 }
-            } else {
-                alert("Authentication server not configured.");
+            } else if (loginError) {
+                loginError.textContent = "Authentication server not configured.";
+                loginError.style.display = 'block';
             }
         });
     }
 
-    // Comment Login prompt link click handler
-    const commentLoginLink = document.getElementById('comment-login-link');
-    if (commentLoginLink) {
-        commentLoginLink.addEventListener('click', (e) => {
-            e.preventDefault();
+    // Comment Sign-In gate button
+    const btnCommentSignin = document.getElementById('btn-comment-signin');
+    if (btnCommentSignin) {
+        btnCommentSignin.addEventListener('click', () => {
             if (authModal) {
                 authModal.style.display = 'flex';
                 showAuthTab('login');
@@ -3792,11 +3834,18 @@ function initAuth() {
         });
     }
 
-    // Comment Form Submission listener
+    // Comment Form Submission listener (strictly requires signed-in user)
     const commentForm = document.getElementById('comment-form');
     if (commentForm) {
         commentForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!currentUser) {
+                if (authModal) {
+                    authModal.style.display = 'flex';
+                    showAuthTab('login');
+                }
+                return;
+            }
             const textarea = document.getElementById('comment-textarea');
             if (!textarea) return;
             const content = textarea.value.trim();
@@ -4046,23 +4095,12 @@ function getSafeEpisodeCommentKey(videoLink) {
 }
 
 function getCommentViewerIdentity() {
-    if (currentUser) {
-        return {
-            uid: currentUser.uid,
-            username: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Member'),
-            avatar: currentUser.photoURL || ''
-        };
-    }
-    let guestUid = safeLocalStorage.getItem('fallenanime_guest_uid');
-    if (!guestUid) {
-        guestUid = 'guest_' + Math.random().toString(36).slice(2, 10);
-        safeLocalStorage.setItem('fallenanime_guest_uid', guestUid);
-    }
-    const nameInput = document.getElementById('comment-guest-name');
-    const typed = nameInput ? nameInput.value.trim() : '';
-    let nick = typed || safeLocalStorage.getItem('chat_nickname') || 'Viewer';
-    if (typed) safeLocalStorage.setItem('chat_nickname', typed.slice(0, 24));
-    return { uid: guestUid, username: nick.slice(0, 24), avatar: '' };
+    if (!currentUser) return null;
+    return {
+        uid: currentUser.uid,
+        username: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Member'),
+        avatar: currentUser.photoURL || ''
+    };
 }
 
 function renderCommentItems(commentsList, items, epKey, allowCloudDelete) {
@@ -4076,7 +4114,8 @@ function renderCommentItems(commentsList, items, epKey, allowCloudDelete) {
         return;
     }
 
-    const myUid = getCommentViewerIdentity().uid;
+    const viewerIdentity = getCommentViewerIdentity();
+    const myUid = viewerIdentity ? viewerIdentity.uid : '';
     items.forEach((comment) => {
         const card = document.createElement('div');
         card.className = 'comment-card';
@@ -4173,10 +4212,15 @@ function loadCommentsForEpisode(videoLink) {
         });
 }
 
-// Post a new comment (works for both signed-in users and guests)
+// Post a new comment (strictly requires signed-in user)
 async function postCommentForEpisode(videoLink, content) {
-    const epKey = getSafeEpisodeCommentKey(videoLink);
     const identity = getCommentViewerIdentity();
+    if (!identity) {
+        const am = document.getElementById('auth-modal');
+        if (am) { am.style.display = 'flex'; showAuthTab('login'); }
+        return;
+    }
+    const epKey = getSafeEpisodeCommentKey(videoLink);
     const noteEl = document.getElementById('comment-status-note');
     const createdAtMs = Date.now();
     const payload = {
@@ -4385,8 +4429,31 @@ function initLiveChat() {
     const sendBtn = document.getElementById('chat-send-btn');
     const botToggleBtn = document.getElementById('chat-bot-toggle');
     const quickActions = document.getElementById('chat-quick-actions');
+    const chatInputArea = document.getElementById('chat-input-area');
+    const chatSigninGate = document.getElementById('chat-signin-gate');
+    const btnChatSignin = document.getElementById('btn-chat-signin');
 
     if (!messagesArea || !messageInput || !sendBtn) return;
+
+    window.updateChatAuthGate = (user) => {
+        const isSignedIn = !!user;
+        if (chatSigninGate) chatSigninGate.style.display = isSignedIn ? 'none' : 'flex';
+        if (quickActions) quickActions.style.display = isSignedIn ? 'flex' : 'none';
+        if (chatInputArea) chatInputArea.style.display = isSignedIn ? 'flex' : 'none';
+        messageInput.disabled = !isSignedIn;
+        sendBtn.disabled = !isSignedIn;
+    };
+    window.updateChatAuthGate(currentUser);
+
+    if (btnChatSignin) {
+        btnChatSignin.addEventListener('click', () => {
+            const am = document.getElementById('auth-modal');
+            if (am) {
+                am.style.display = 'flex';
+                showAuthTab('login');
+            }
+        });
+    }
 
     let isLocalMode = false;
     let localMessages = [];
@@ -4492,8 +4559,7 @@ function initLiveChat() {
     function enableLocalMode() {
         isLocalMode = true;
         loadLocalMessages();
-        messageInput.disabled = false;
-        sendBtn.disabled = false;
+        if (typeof window.updateChatAuthGate === 'function') window.updateChatAuthGate(currentUser);
     }
 
     function saveLocalEntry(entry) {
@@ -4557,21 +4623,22 @@ function initLiveChat() {
             });
     }
 
-    // 2. Send Message Handler (no blocking window.prompt popup)
+    // 2. Send Message Handler (strictly requires signed-in user)
     async function handleSend(overrideText = null) {
+        if (!currentUser) {
+            const am = document.getElementById('auth-modal');
+            if (am) {
+                am.style.display = 'flex';
+                showAuthTab('login');
+            }
+            return;
+        }
         const text = (typeof overrideText === 'string' ? overrideText : messageInput.value).trim();
         if (!text) return;
 
-        let username = 'Guest';
-        let userId = getOrCreateGuestId();
-        let userAvatar = '';
-        if (currentUser) {
-            username = currentUser.displayName || currentUser.email.split('@')[0];
-            userId = currentUser.uid;
-            userAvatar = currentUser.photoURL ? toFirebaseAvatarUrl(currentUser.photoURL) : '';
-        } else {
-            username = getOrCreateGuestNick();
-        }
+        const username = currentUser.displayName || currentUser.email.split('@')[0];
+        const userId = currentUser.uid;
+        const userAvatar = currentUser.photoURL ? toFirebaseAvatarUrl(currentUser.photoURL) : '';
 
         if (typeof overrideText !== 'string') messageInput.value = '';
         const timestamp = Date.now();

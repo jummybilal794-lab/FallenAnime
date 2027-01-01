@@ -61,7 +61,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="style.css?v=3.2.4">
+    <link rel="stylesheet" href="style.css?v=3.2.5">
 </head>
 <body>
     <!-- Top Header -->
@@ -245,13 +245,15 @@
                 <div class="comments-section" id="comments-section">
                     <h3 class="comments-heading" id="comments-heading">Discussion &amp; Comments</h3>
                     
-                    <!-- Comment Form (available for signed-in users & guests) -->
-                    <div class="comment-form-container" id="comment-form-container">
+                    <!-- Sign-In Gate for Episode Comments -->
+                    <div class="auth-gate-box" id="comment-signin-gate">
+                        <span>🔒 Sign in to post a comment on this episode.</span>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-comment-signin">Sign In to Comment</button>
+                    </div>
+
+                    <!-- Comment Form (signed-in users only) -->
+                    <div class="comment-form-container" id="comment-form-container" style="display: none;">
                         <form id="comment-form">
-                            <div class="comment-guest-row" id="comment-guest-row">
-                                <input type="text" id="comment-guest-name" class="comment-guest-input" maxlength="24" placeholder="Your name (optional, defaults to Guest)" aria-label="Display Name">
-                                <span class="comment-login-inline" id="comment-login-prompt">or <a href="#" id="comment-login-link">Sign In</a></span>
-                            </div>
                             <textarea id="comment-textarea" placeholder="Share your thoughts on this episode..." required></textarea>
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 0.5rem;">
                                 <span class="comment-status-note" id="comment-status-note"></span>
@@ -424,9 +426,14 @@
                 <div class="chat-messages-area" id="chat-messages-area">
                     <div class="chat-system-message">Connecting to live chat &amp; FallenBot...</div>
                 </div>
-                <div class="chat-quick-actions" id="chat-quick-actions"><button type="button" class="chat-quick-chip" data-prompt="when is the new ep of perfect world airing">Perfect World?</button><button type="button" class="chat-quick-chip" data-prompt="what anime is releasing today">Today's Schedule</button><button type="button" class="chat-quick-chip" data-prompt="recommend a top action anime">Recommend</button><button type="button" class="chat-quick-chip" data-prompt="player or mirror not working">Player Help</button></div><div class="chat-input-area">
-                    <input type="text" id="chat-message-input" placeholder="Ask FallenBot or chat with viewers..." maxlength="240">
-                    <button id="chat-send-btn">Send</button>
+                <div class="chat-signin-gate" id="chat-signin-gate">
+                    <span>🔒 Sign in to chat &amp; ask FallenBot</span>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-chat-signin">Sign In</button>
+                </div>
+                <div class="chat-quick-actions" id="chat-quick-actions" style="display: none;"><button type="button" class="chat-quick-chip" data-prompt="when is the new ep of perfect world airing">Perfect World?</button><button type="button" class="chat-quick-chip" data-prompt="what anime is releasing today">Today's Schedule</button><button type="button" class="chat-quick-chip" data-prompt="recommend a top action anime">Recommend</button><button type="button" class="chat-quick-chip" data-prompt="player or mirror not working">Player Help</button></div>
+                <div class="chat-input-area" id="chat-input-area" style="display: none;">
+                    <input type="text" id="chat-message-input" placeholder="Ask FallenBot or chat with viewers..." maxlength="240" disabled>
+                    <button id="chat-send-btn" disabled>Send</button>
                 </div>
             </div>
         </div>
@@ -453,12 +460,17 @@
                     <label for="login-password">Password</label>
                     <input type="password" id="login-password" required placeholder="Enter your password">
                 </div>
+                <div class="auth-form-helper"><button type="button" class="auth-forgot-link" id="btn-forgot-password">Forgot password?</button></div>
                 <div class="form-error" id="login-error"></div>
-                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+                <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">Sign In</button>
             </form>
             
             <!-- Register Form -->
             <form id="register-form" class="auth-form" style="display: none;">
+                <div class="form-group">
+                    <label for="register-username">Username (Display Name)</label>
+                    <input type="text" id="register-username" maxlength="24" placeholder="Choose a nickname (optional)">
+                </div>
                 <div class="form-group">
                     <label for="register-email">Email Address</label>
                     <input type="email" id="register-email" required placeholder="Enter your email">
@@ -472,7 +484,7 @@
                     <input type="password" id="register-confirm-password" required minlength="6" placeholder="Confirm your password">
                 </div>
                 <div class="form-error" id="register-error"></div>
-                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+                <button type="submit" class="btn btn-primary btn-block" id="btn-register-submit">Create Account</button>
             </form>
             
             <div class="auth-character-section" id="auth-character-section"><div class="auth-char-header"><span>🎭 Character Profile</span><span class="auth-char-selected-pill" id="auth-selected-char-label">Optional (Click to pick)</span></div><div class="auth-avatar-strip" id="auth-avatar-strip"></div></div><div class="auth-divider">
@@ -573,6 +585,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
     <!-- Script Application -->
-            <script src="app.js?v=3.6.5"></script>
+            <script src="app.js?v=3.6.6"></script>
 </body>
 </html>
