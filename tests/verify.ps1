@@ -31,7 +31,8 @@ Assert-True ($appJs -match 'geo\.dailymotion\.com/player/\$\{playerId\}\.html\?v
 Assert-True ($appJs -match 'RETIRED_DAILYMOTION_PLAYER_IDS') "app.js replaces retired Dailymotion player IDs (e.g. xaahe)"
 Assert-True ($appJs -match "return 'origin'") "app.js sets referrerpolicy='origin' for Dailymotion/YouTube iframes"
 Assert-True ($appJs -match "return 'no-referrer'") "app.js sets referrerpolicy='no-referrer' for Rumble iframes"
-Assert-True ($appJs -match 'function isDeadMirrorHost') "app.js filters dead mirror hosts (fembed, sbbrisk)"
+Assert-True ($appJs -match 'function isDeadMirrorHost' -and $appJs -match 'seekplayer\\\.vip' -and $appJs -match 'vtbe\\\.to') "app.js filters dead mirror hosts (fembed, sbbrisk, seekplayer.vip, vtbe.to)"
+Assert-True (-not ($appJs -match 'getSeriesNameFromTitle\(|extractEpisodeNumber\(')) "app.js does not call undefined Donghua analytics helpers"
 
 Write-Host "`n=== 3. Checking PowerShell Script Syntax (AST Parse) ==="
 foreach ($scriptName in @('sync-videos.ps1', 'sync-anime.ps1', 'sync-and-push.ps1', 'generate-sitemap.ps1')) {

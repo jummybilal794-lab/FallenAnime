@@ -2024,7 +2024,7 @@ function showWatchView(index, scroll = true) {
     const episodeUrl = `${baseOrigin}/?idx=${index}`;
     const rawThumb = video.thumbnail || 'banner.png';
     const episodeThumb = /^https?:\/\//i.test(rawThumb) ? rawThumb : `${baseOrigin}/${rawThumb.replace(/^\//, '')}`;
-    trackWatchAnalytics({ title: `${episodeTitle} - FallenAnime`, pathKey: `/?idx=${index}`, canonicalUrl: episodeUrl, seriesSlug: getSeriesNameFromTitle(video.title), epNum: extractEpisodeNumber(video.title), contentType: 'donghua' });
+    trackWatchAnalytics({ title: `${episodeTitle} - FallenAnime`, pathKey: `/?idx=${index}`, canonicalUrl: episodeUrl, seriesSlug: getSeriesName(video.title), epNum: parseFloat((extractEpisodeText(video.title) || '').replace(/[^\d.]/g, '')) || 0, contentType: 'donghua' });
 
     document.title = `${episodeTitle} - FallenAnime`;
     
