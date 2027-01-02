@@ -146,8 +146,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initEnhancerAndResumeControls();
     initAuth();
     loadDatabase();
+    loadAnimeDatabase();
     setupEventListeners();
-    checkSyncStatusOnStart();
+    if (window.location.search.includes('admin=true') || window.location.hash.includes('admin') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        checkSyncStatusOnStart();
+    }
     initChatCounter();
     initLiveChat();
     renderContinueWatchingSection();
@@ -523,16 +526,13 @@ function normalizeThumbnails() {
     });
 }
 
-// Load catalog data from local catalog.json (Fast Initial Load with Cache-Busting)
+// Load catalog data from local catalog.json (Prefetched + 5-min CDN/Browser Cache)
 async function loadDatabase() {
     try {
-        const response = await fetch('catalog.json?v=' + Date.now(), {
-            cache: 'no-store',
-            headers: {
-                'Cache-Control': 'no-cache, no-store, must-revalidate',
-                'Pragma': 'no-cache'
-            }
-        });
+        const bucket = window.__FA_CACHE_BUCKET || Math.floor(Date.now() / 300000);
+        const prefetched = window.__FA_DONGHUA_FETCH;
+        window.__FA_DONGHUA_FETCH = null;
+        const response = prefetched ? await prefetched : await fetch('catalog.json?v=' + bucket);
         if (!response.ok) {
             // Fallback to videos.json if catalog.json is missing
             return await loadDatabaseFallback();
@@ -545,7 +545,9 @@ async function loadDatabase() {
         allVideos.sort((a, b) => b._timestamp - a._timestamp);
         
         // Update database count
-        dbCount.textContent = `${allVideos.length} Synced Videos`;
+        if (dbCount) {
+            dbCount.textContent = isAnimeCatalogLoaded ? `${allVideos.length} Donghua | ${allAnimeVideos.length} Anime` : `${allVideos.length} Synced Videos`;
+        }
 
         // Render Popular Today carousel
         renderPopularCarousel();
@@ -565,9 +567,8 @@ async function loadDatabase() {
         applyInitialUrlSearch();
         applyFiltersAndSearch();
         
-        // Handle initial hash routing immediately for Donghua, then hydrate Anime catalog in background
+        // Handle initial hash routing immediately for Donghua
         handleHashRoute();
-        loadAnimeDatabase();
     } catch (error) {
         console.error('Failed to load catalog database, falling back:', error);
         await loadDatabaseFallback();
@@ -2675,7 +2676,7 @@ function loadMirrorPlayer(mirror, videoTitle) {
     if (iaFileMatch) {
         const directMp4Url = `https://archive.org/download/${iaFileMatch[1]}`;
         const seekSrc = resumeSec >= 8 ? `${directMp4Url}#t=${Math.floor(resumeSec)}` : directMp4Url;
-        playerContainer.innerHTML = `<video id="fa-html5-player" controls playsinline preload="metadata" referrerpolicy="no-referrer" style="width:100%;height:100%;background:#000;object-fit:contain;" src="${seekSrc}"></video>`;
+        playerContainer.innerHTML = `<video id="fa-html5-player" controls playsinline preload="auto" referrerpolicy="no-referrer" style="width:100%;height:100%;background:#000;object-fit:contain;" src="${seekSrc}"></video>`;
         const vidEl = playerContainer.querySelector('#fa-html5-player');
         if (vidEl) {
             if (resumeSec >= 8) {
@@ -5708,7 +5709,10 @@ function reorderMirrors(mirrors) {
 // ============================================================
 async function loadAnimeDatabase() {
     try {
-        const res = await fetch('anime/catalog.json?v=' + Date.now(), { cache: 'no-store' });
+        const bucket = window.__FA_CACHE_BUCKET || Math.floor(Date.now() / 300000);
+        const prefetched = window.__FA_ANIME_FETCH;
+        window.__FA_ANIME_FETCH = null;
+        const res = prefetched ? await prefetched : await fetch('anime/catalog.json?v=' + bucket);
         if (!res.ok) return;
         const data = await res.json();
         if (!Array.isArray(data)) return;
@@ -5814,7 +5818,8 @@ async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
             playerContainer.innerHTML = `<div class="player-placeholder"><p>Loading anime series &amp; multi-mirror players...</p></div>`;
         }
         try {
-            const res = await fetch(`anime/series/${encodeURIComponent(seriesSlug)}.json?v=${Date.now()}`, { cache: 'no-store' });
+            const bucket = window.__FA_CACHE_BUCKET || Math.floor(Date.now() / 300000);
+            const res = await fetch(`anime/series/${encodeURIComponent(seriesSlug)}.json?v=${bucket}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             seriesData = await res.json();
             animeSeriesCache.set(seriesSlug, seriesData);

@@ -14,6 +14,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://archive.org" crossorigin>
+    <link rel="preconnect" href="https://geo.dailymotion.com" crossorigin>
+    <script>
+      window.__FA_CACHE_BUCKET = Math.floor(Date.now() / 300000);
+      window.__FA_DONGHUA_FETCH = fetch('catalog.json?v=' + window.__FA_CACHE_BUCKET);
+      window.__FA_ANIME_FETCH = fetch('anime/catalog.json?v=' + window.__FA_CACHE_BUCKET);
+    </script>
     <title>FallenAnime</title>
     <meta name="description" id="meta-description" content="Watch high-quality Donghua and Anime with English and Indonesian subtitles. Automatically synced from FallenAnime.">
     <meta name="robots" content="index, follow">
@@ -54,9 +62,9 @@
       }
     }
     </script>
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
+    <!-- Browser caching enabled via 5m query buckets -->
+
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -585,12 +593,12 @@
     </div>
 
     <!-- Firebase SDK (Compat Version) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
 
     <!-- Script Application -->
-            <script src="app.js?v=3.6.19"></script>
+            <script defer src="app.js?v=3.6.20"></script>
 </body>
 </html>
