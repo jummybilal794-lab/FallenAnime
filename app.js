@@ -1811,7 +1811,106 @@ function renderCatalogGridAnime() {
     }
 }
 
-// Handle Hash Routing
+let _lastTrackedGaKey = '';
+let _gaSearchDebounceTimer = null;
+
+function trackWatchAnalytics({ title, pathKey, canonicalUrl, seriesSlug = '', epNum = 0, contentType = 'donghua' }) {
+    if (!pathKey || _lastTrackedGaKey === pathKey) return;
+    _lastTrackedGaKey = pathKey;
+    try {
+        if (typeof gtag === 'function') {
+            gtag('event', 'page_view', {
+                page_title: title,
+                page_location: canonicalUrl,
+                page_path: pathKey
+            });
+            gtag('event', 'watch_episode', {
+                content_type: contentType,
+                series_slug: String(seriesSlug || ''),
+                episode_number: Number(epNum || 0),
+                episode_title: title
+            });
+        }
+        if (typeof firebase !== 'undefined' && typeof firebase.analytics === 'function') {
+            firebase.analytics().logEvent('watch_episode', {
+                content_type: contentType,
+                series_slug: String(seriesSlug || ''),
+                episode_number: Number(epNum || 0),
+                episode_title: title
+            });
+        }
+    } catch (e) {}
+}
+
+function wireWatchShareControls(title, shareUrl) {
+    const cleanShareUrl = shareUrl || window.location.href;
+    const shareTitle = `${title} - FallenAnime`;
+    const shareBtn = document.getElementById('watch-share-btn');
+    if (shareBtn) {
+        shareBtn.onclick = () => {
+            const vid = document.getElementById('fa-html5-player');
+            const curSec = vid && Number.isFinite(vid.currentTime) && vid.currentTime >= 10 ? Math.floor(vid.currentTime) : 0;
+            const urlObj = new URL(cleanShareUrl, window.location.origin);
+            if (curSec >= 10) urlObj.searchParams.set('t', String(curSec));
+            const finalUrl = urlObj.toString();
+            if (navigator.share) {
+                navigator.share({ title: shareTitle, text: `Watch ${title} free on FallenAnime!`, url: finalUrl }).catch(() => {});
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(finalUrl).then(() => {
+                    shareBtn.innerHTML = '<span>✅</span> Copied!';
+                    setTimeout(() => { shareBtn.innerHTML = '<span>🔗</span> Share'; }, 2000);
+                }).catch(() => {});
+            }
+        };
+    }
+
+    const shareBox = document.getElementById('share-box');
+    const shareLinksGrid = document.getElementById('share-links-grid');
+    if (!shareBox || !shareLinksGrid) return;
+    shareLinksGrid.innerHTML = '';
+    shareBox.style.display = 'block';
+
+    const encodedUrl = encodeURIComponent(cleanShareUrl);
+    const encodedText = encodeURIComponent(`Watch ${title} free on FallenAnime!`);
+    const platforms = [
+        { name: 'WhatsApp', icon: '💬', url: `https://api.whatsapp.com/send?text=${encodedText}%20${encodedUrl}`, color: '#25D366' },
+        { name: 'Telegram', icon: '✈️', url: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`, color: '#0088cc' },
+        { name: 'Twitter / X', icon: '🐦', url: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`, color: '#1DA1F2' },
+        { name: 'Facebook', icon: '👥', url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, color: '#1877F2' }
+    ];
+    platforms.forEach(p => {
+        const link = document.createElement('a');
+        link.className = 'btn';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.href = p.url;
+        link.style.cssText = 'font-size:0.85rem;padding:0.5rem 1rem;border-radius:50px;background-color:var(--bg-tertiary);border:1px solid var(--border-color);color:var(--text-primary);display:inline-flex;align-items:center;gap:6px;transition:var(--transition);text-decoration:none;';
+        link.innerHTML = `<span>${p.icon}</span> <span>${p.name}</span>`;
+        link.onmouseenter = () => { link.style.borderColor = p.color; link.style.boxShadow = `0 0 10px ${p.color}80`; link.style.transform = 'translateY(-2px)'; };
+        link.onmouseleave = () => { link.style.borderColor = 'var(--border-color)'; link.style.boxShadow = 'none'; link.style.transform = 'translateY(0)'; };
+        shareLinksGrid.appendChild(link);
+    });
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn';
+    copyBtn.style.cssText = 'font-size:0.85rem;padding:0.5rem 1rem;border-radius:50px;background-color:var(--bg-tertiary);border:1px solid var(--border-color);color:var(--text-primary);display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:var(--transition);';
+    copyBtn.innerHTML = `<span>🔗</span> <span>Copy Link</span>`;
+    copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(cleanShareUrl).then(() => {
+            copyBtn.innerHTML = `<span>✅</span> <span>Copied!</span>`;
+            copyBtn.style.borderColor = 'var(--success)';
+            setTimeout(() => { copyBtn.innerHTML = `<span>🔗</span> <span>Copy Link</span>`; copyBtn.style.borderColor = 'var(--border-color)'; }, 2000);
+        }).catch(() => {});
+    });
+    copyBtn.onmouseenter = () => { copyBtn.style.borderColor = 'var(--accent-red)'; copyBtn.style.boxShadow = '0 0 10px var(--accent-red-glow)'; copyBtn.style.transform = 'translateY(-2px)'; };
+    copyBtn.onmouseleave = () => { copyBtn.style.borderColor = 'var(--border-color)'; copyBtn.style.boxShadow = 'none'; copyBtn.style.transform = 'translateY(0)'; };
+    shareLinksGrid.appendChild(copyBtn);
+}
+
+// Handle Hash & Query Routing
 function handleHashRoute() {
     const hash = window.location.hash;
     if (hash.startsWith('#watch?anime=')) {
@@ -1830,6 +1929,25 @@ function handleHashRoute() {
             showWatchView(index, true);
             return;
         }
+    }
+    if (!hash || hash === '#') {
+        try {
+            const qParams = new URLSearchParams(window.location.search);
+            const qAnime = (qParams.get('anime') || '').trim();
+            if (qAnime) {
+                const qEp = parseFloat(qParams.get('ep') || '0');
+                showAnimeWatchView(qAnime, qEp, true);
+                return;
+            }
+            if (qParams.has('idx')) {
+                const qIdx = parseInt(qParams.get('idx'), 10);
+                if (!isNaN(qIdx) && allVideos[qIdx]) {
+                    currentAnimeSeriesEpisodes = null;
+                    showWatchView(qIdx, true);
+                    return;
+                }
+            }
+        } catch (e) {}
     }
     
     // Default: Catalog View (Player hidden)
@@ -1901,8 +2019,11 @@ function showWatchView(index, scroll = true) {
         ? detailedVideo.description.substring(0, 160).trim() + '...' 
         : `Watch ${episodeTitle} in high quality with English and Indonesian subtitles.`;
     const cleanedDesc = episodeDesc.replace(/AnimeXin/gi, 'FallenAnime');
-    const episodeUrl = `${window.location.origin}${window.location.pathname}#watch?idx=${index}`;
-    const episodeThumb = video.thumbnail || "https://jummybilal794-lab.github.io/FallenAnime/wp-content/uploads/2021/04/Lord-of-the-Ancient-God-Grave-Subtitle.webp";
+    const baseOrigin = window.location.hostname.endsWith('fallenanime.xyz') ? 'https://fallenanime.xyz' : window.location.origin;
+    const episodeUrl = `${baseOrigin}/?idx=${index}`;
+    const rawThumb = video.thumbnail || 'banner.png';
+    const episodeThumb = /^https?:\/\//i.test(rawThumb) ? rawThumb : `${baseOrigin}/${rawThumb.replace(/^\//, '')}`;
+    trackWatchAnalytics({ title: `${episodeTitle} - FallenAnime`, pathKey: `/?idx=${index}`, canonicalUrl: episodeUrl, seriesSlug: getSeriesNameFromTitle(video.title), epNum: extractEpisodeNumber(video.title), contentType: 'donghua' });
 
     document.title = `${episodeTitle} - FallenAnime`;
     
@@ -2162,118 +2283,9 @@ function showWatchView(index, scroll = true) {
             }
         }
 
-        // Populate share links
-        const shareBox = document.getElementById('share-box');
-        const shareLinksGrid = document.getElementById('share-links-grid');
-        if (shareBox && shareLinksGrid) {
-            shareLinksGrid.innerHTML = '';
-            shareBox.style.display = 'block';
-            
-            const currentUrl = encodeURIComponent(window.location.href);
-            const shareText = encodeURIComponent(`Watch ${detailedVideo.title} on FallenAnime!`);
-            
-            const platforms = [
-                {
-                    name: 'WhatsApp',
-                    icon: '💬',
-                    url: `https://api.whatsapp.com/send?text=${shareText}%20${currentUrl}`,
-                    color: '#25D366'
-                },
-                {
-                    name: 'Telegram',
-                    icon: '✈️',
-                    url: `https://t.me/share/url?url=${currentUrl}&text=${shareText}`,
-                    color: '#0088cc'
-                },
-                {
-                    name: 'Twitter / X',
-                    icon: '🐦',
-                    url: `https://twitter.com/intent/tweet?text=${shareText}&url=${currentUrl}`,
-                    color: '#1DA1F2'
-                },
-                {
-                    name: 'Facebook',
-                    icon: '👥',
-                    url: `https://www.facebook.com/sharer/sharer.php?u=${currentUrl}`,
-                    color: '#1877F2'
-                }
-            ];
-            
-            platforms.forEach(p => {
-                const link = document.createElement('a');
-                link.className = 'btn';
-                link.target = '_blank';
-                link.href = p.url;
-                link.style.fontSize = '0.85rem';
-                link.style.padding = '0.5rem 1rem';
-                link.style.borderRadius = '50px';
-                link.style.backgroundColor = 'var(--bg-tertiary)';
-                link.style.border = '1px solid var(--border-color)';
-                link.style.color = 'var(--text-primary)';
-                link.style.display = 'inline-flex';
-                link.style.alignItems = 'center';
-                link.style.gap = '6px';
-                link.style.transition = 'var(--transition)';
-                
-                link.innerHTML = `<span>${p.icon}</span> <span>${p.name}</span>`;
-                
-                link.onmouseenter = () => {
-                    link.style.borderColor = p.color;
-                    link.style.boxShadow = `0 0 10px ${p.color}80`;
-                    link.style.transform = 'translateY(-2px)';
-                };
-                link.onmouseleave = () => {
-                    link.style.borderColor = 'var(--border-color)';
-                    link.style.boxShadow = 'none';
-                    link.style.transform = 'translateY(0)';
-                };
-                
-                shareLinksGrid.appendChild(link);
-            });
-            
-            // Add a "Copy Link" button
-            const copyBtn = document.createElement('button');
-            copyBtn.className = 'btn';
-            copyBtn.style.fontSize = '0.85rem';
-            copyBtn.style.padding = '0.5rem 1rem';
-            copyBtn.style.borderRadius = '50px';
-            copyBtn.style.backgroundColor = 'var(--bg-tertiary)';
-            copyBtn.style.border = '1px solid var(--border-color)';
-            copyBtn.style.color = 'var(--text-primary)';
-            copyBtn.style.display = 'inline-flex';
-            copyBtn.style.alignItems = 'center';
-            copyBtn.style.gap = '6px';
-            copyBtn.style.cursor = 'pointer';
-            copyBtn.style.transition = 'var(--transition)';
-            
-            copyBtn.innerHTML = `<span>🔗</span> <span>Copy Link</span>`;
-            
-            copyBtn.addEventListener('click', () => {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    copyBtn.innerHTML = `<span>✅</span> <span>Copied!</span>`;
-                    copyBtn.style.borderColor = 'var(--success)';
-                    setTimeout(() => {
-                        copyBtn.innerHTML = `<span>🔗</span> <span>Copy Link</span>`;
-                        copyBtn.style.borderColor = 'var(--border-color)';
-                    }, 2000);
-                }).catch(err => {
-                    console.error('Could not copy link:', err);
-                });
-            });
-            
-            copyBtn.onmouseenter = () => {
-                copyBtn.style.borderColor = 'var(--accent-red)';
-                copyBtn.style.boxShadow = '0 0 10px var(--accent-red-glow)';
-                copyBtn.style.transform = 'translateY(-2px)';
-            };
-            copyBtn.onmouseleave = () => {
-                copyBtn.style.borderColor = 'var(--border-color)';
-                copyBtn.style.boxShadow = 'none';
-                copyBtn.style.transform = 'translateY(0)';
-            };
-            
-            shareLinksGrid.appendChild(copyBtn);
-        }
+        // Populate share links with clean query URL
+        const shareBase = window.location.hostname.endsWith('fallenanime.xyz') ? 'https://fallenanime.xyz' : window.location.origin;
+        wireWatchShareControls(detailedVideo.title, `${shareBase}/?idx=${index}`);
     } else {
         const downloadBox = document.getElementById('download-box');
         if (downloadBox) downloadBox.style.display = 'none';
@@ -2383,6 +2395,15 @@ function hideWatchView() {
         </div>
     `;
     
+    // Clean query watch params if user navigated home from a shared ?anime= / ?idx= URL
+    try {
+        if (/[?&](?:anime|idx|ep|t)=/i.test(window.location.search)) {
+            const u = new URL(window.location.href);
+            ['anime', 'idx', 'ep', 't'].forEach(k => u.searchParams.delete(k));
+            window.history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + window.location.hash);
+        }
+    } catch (e) {}
+
     // Show home sections
     renderContinueWatchingSection();
     scheduleSection.style.display = 'block';
@@ -2396,8 +2417,10 @@ function hideWatchView() {
     const metaDesc = document.getElementById('meta-description');
     if (metaDesc) metaDesc.setAttribute('content', 'Watch high-quality Donghua and Anime with English and Indonesian subtitles. Automatically synced from FallenAnime.');
     
+    const homeUrl = 'https://fallenanime.xyz/';
+    const homeBanner = 'https://fallenanime.xyz/banner.png';
     const canonicalLink = document.getElementById('link-canonical');
-    if (canonicalLink) canonicalLink.setAttribute('href', 'https://jummybilal794-lab.github.io/FallenAnime/');
+    if (canonicalLink) canonicalLink.setAttribute('href', homeUrl);
     
     const ogTitle = document.getElementById('meta-og-title');
     if (ogTitle) ogTitle.setAttribute('content', 'FallenAnime - Watch Free Donghua & Anime Sub');
@@ -2406,10 +2429,10 @@ function hideWatchView() {
     if (ogDesc) ogDesc.setAttribute('content', 'Watch high-quality Donghua and Anime with English and Indonesian subtitles. Automatically synced from FallenAnime.');
     
     const ogImage = document.getElementById('meta-og-image');
-    if (ogImage) ogImage.setAttribute('content', 'https://jummybilal794-lab.github.io/FallenAnime/wp-content/uploads/2021/04/Lord-of-the-Ancient-God-Grave-Subtitle.webp');
+    if (ogImage) ogImage.setAttribute('content', homeBanner);
     
     const ogUrl = document.getElementById('meta-og-url');
-    if (ogUrl) ogUrl.setAttribute('content', 'https://jummybilal794-lab.github.io/FallenAnime/');
+    if (ogUrl) ogUrl.setAttribute('content', homeUrl);
     
     const twTitle = document.getElementById('meta-tw-title');
     if (twTitle) twTitle.setAttribute('content', 'FallenAnime - Watch Free Donghua & Anime Sub');
@@ -2418,7 +2441,7 @@ function hideWatchView() {
     if (twDesc) twDesc.setAttribute('content', 'Watch high-quality Donghua and Anime with English and Indonesian subtitles. Automatically synced from FallenAnime.');
     
     const twImage = document.getElementById('meta-tw-image');
-    if (twImage) twImage.setAttribute('content', 'https://jummybilal794-lab.github.io/FallenAnime/wp-content/uploads/2021/04/Lord-of-the-Ancient-God-Grave-Subtitle.webp');
+    if (twImage) twImage.setAttribute('content', homeBanner);
     
     // Remove dynamic VideoObject schema
     const schemaScript = document.getElementById('schema-video-object');
@@ -3835,22 +3858,32 @@ async function checkSyncStatusOnStart() {
 
 // Dynamic Chat Viewer Counter
 function initChatCounter() {
-    const chatToggleSpan = document.querySelector('#chat-toggle-btn span');
+    const chatToggleSpan = document.querySelector('#chat-toggle-btn .chat-toggle-inner') || document.querySelector('#chat-toggle-btn span');
     if (!chatToggleSpan) return;
 
-    let baseCount = Math.floor(Math.random() * 15) + 15;
-    const renderChatBadge = (count) => {
-        const bubble = String.fromCodePoint(0x1F4AC);
-        const userIcon = String.fromCodePoint(0x1F465);
-        chatToggleSpan.innerHTML = `${bubble} <span class="chat-label">FallenAnime Chat</span> <span class="chat-count">${userIcon} ${count}</span>`;
+    const bubble = String.fromCodePoint(0x1F4AC);
+    const userIcon = String.fromCodePoint(0x1F465);
+    const renderChatBadge = (activeChatters) => {
+        const countHtml = activeChatters > 0 ? `<span class="chat-count" id="chat-online-count">${userIcon} ${activeChatters}</span>` : '';
+        chatToggleSpan.innerHTML = `${bubble} <span class="chat-label">FallenAnime Chat</span> ${countHtml}`;
     };
-    renderChatBadge(baseCount);
+    renderChatBadge(0);
 
-    setInterval(() => {
-        const change = Math.floor(Math.random() * 5) - 2;
-        baseCount = Math.max(8, baseCount + change);
-        renderChatBadge(baseCount);
-    }, 10000); // Update every 10 seconds
+    const refreshActiveChatters = async () => {
+        if (typeof db === 'undefined' || !db) return;
+        try {
+            const cutoff = new Date(Date.now() - 15 * 60 * 1000);
+            const snap = await db.collection('chat_messages').where('timestamp', '>=', cutoff).limit(50).get();
+            const uniqueUsers = new Set();
+            snap.forEach(doc => {
+                const d = doc.data();
+                if (d && d.uid && d.uid !== 'bot_fallen') uniqueUsers.add(d.uid);
+            });
+            renderChatBadge(uniqueUsers.size);
+        } catch (e) {}
+    };
+    setTimeout(refreshActiveChatters, 2500);
+    setInterval(refreshActiveChatters, 60000);
 }
 
 // Start polling for sync completion
@@ -4077,6 +4110,7 @@ function initAuth() {
             firebaseApp = firebase.initializeApp(firebaseConfig);
             auth = firebase.auth();
             db = firebase.firestore();
+            try { if (typeof firebase.analytics === 'function') firebase.analytics(); } catch (e) {}
             
             // Listen for authentication state changes
             auth.onAuthStateChanged(async (user) => {
@@ -5696,7 +5730,7 @@ async function loadAnimeDatabase() {
         if (activeSourceFilter !== 'donghua' || (searchInput && searchInput.value.trim()) || activeNavFilter !== 'All') {
             applyFiltersAndSearch();
         }
-        if (window.location.hash.startsWith('#watch?anime=')) {
+        if (window.location.hash.startsWith('#watch?anime=') || (!window.location.hash && window.location.search.includes('anime='))) {
             handleHashRoute();
         }
     } catch (err) {
@@ -5729,7 +5763,8 @@ function renderPopularAnimeCarousel() {
         return;
     }
 
-    popularAnimeSection.style.display = window.location.hash.startsWith('#watch') ? 'none' : 'block';
+    const isWatchingMode = window.location.hash.startsWith('#watch') || /[?&](?:anime|idx)=/i.test(window.location.search);
+    popularAnimeSection.style.display = isWatchingMode ? 'none' : 'block';
 
     featured.forEach(video => {
         const card = document.createElement('div');
@@ -5828,6 +5863,23 @@ async function showAnimeWatchView(seriesSlug, epNum = 0, scroll = true) {
     watchTitle.textContent = cleanTitle;
     watchDate.textContent = `Published: ${formatDate(detailedVideo.pubDate)}`;
     watchDescription.textContent = detailedVideo.description;
+
+    const animeBase = window.location.hostname.endsWith('fallenanime.xyz') ? 'https://fallenanime.xyz' : window.location.origin;
+    const animeUrl = `${animeBase}/?anime=${encodeURIComponent(seriesSlug)}&ep=${detailedVideo.epNum || 1}`;
+    const rawAnimeThumb = detailedVideo.thumbnail || 'banner.png';
+    const animeThumbUrl = /^https?:\/\//i.test(rawAnimeThumb) ? rawAnimeThumb : `${animeBase}/${rawAnimeThumb.replace(/^\//, '')}`;
+    const cleanAnimeDesc = detailedVideo.description.substring(0, 160).trim();
+    const metaDesc = document.getElementById('meta-description'); if (metaDesc) metaDesc.setAttribute('content', cleanAnimeDesc);
+    const canonicalLink = document.getElementById('link-canonical'); if (canonicalLink) canonicalLink.setAttribute('href', animeUrl);
+    const ogTitle = document.getElementById('meta-og-title'); if (ogTitle) ogTitle.setAttribute('content', `${cleanTitle} - FallenAnime`);
+    const ogDesc = document.getElementById('meta-og-description'); if (ogDesc) ogDesc.setAttribute('content', cleanAnimeDesc);
+    const ogImage = document.getElementById('meta-og-image'); if (ogImage) ogImage.setAttribute('content', animeThumbUrl);
+    const ogUrl = document.getElementById('meta-og-url'); if (ogUrl) ogUrl.setAttribute('content', animeUrl);
+    const twTitle = document.getElementById('meta-tw-title'); if (twTitle) twTitle.setAttribute('content', `${cleanTitle} - FallenAnime`);
+    const twDesc = document.getElementById('meta-tw-description'); if (twDesc) twDesc.setAttribute('content', cleanAnimeDesc);
+    const twImage = document.getElementById('meta-tw-image'); if (twImage) twImage.setAttribute('content', animeThumbUrl);
+    trackWatchAnalytics({ title: `${cleanTitle} - FallenAnime`, pathKey: `/?anime=${seriesSlug}&ep=${detailedVideo.epNum || 1}`, canonicalUrl: animeUrl, seriesSlug, epNum: detailedVideo.epNum || 1, contentType: 'anime' });
+    wireWatchShareControls(cleanTitle, animeUrl);
 
     watchCategories.innerHTML = '';
     (detailedVideo.categories || []).forEach(c => {
@@ -6115,6 +6167,15 @@ function getProgressForVideo(video) {
 }
 
 function getSavedResumeSeconds(video) {
+    try {
+        const sp = new URLSearchParams(window.location.search);
+        const hq = window.location.hash.includes('?') ? new URLSearchParams(window.location.hash.split('?')[1]) : null;
+        const sharedT = parseInt(sp.get('t') || (hq ? hq.get('t') : '') || '0', 10);
+        if (!isNaN(sharedT) && sharedT >= 8 && !window._sharedTimestampApplied) {
+            window._sharedTimestampApplied = true;
+            return sharedT;
+        }
+    } catch (e) {}
     const entry = getProgressForVideo(video);
     if (!entry || entry.completed) return 0;
     const sec = Number(entry.currentTime) || 0;
