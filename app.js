@@ -2455,7 +2455,7 @@ function hideWatchView() {
 function isDeadMirrorHost(text) {
     if (!text) return false;
     const lower = text.toLowerCase();
-    return /fembed|sbbrisk|streamsb|sbfull|sblongvu|sblanh|sblona|sbrapid|sbrity|sbsonic|sbspeed|sbthe|sbhight|sbchill|sbface|sbanh|embedsb|likessb|watchsb|viewsb|lvturbo|streamhub|verystream|openload|streamango|vidoza|emturbovid|turbovidhls|bembed\.net|embedv\.net|filemoon\.in|hgcloud\.to|iplayerhls|listeamed\.net|livesportshd|luluvid\.com|mixdroop\.bz|mixdrop\.co|playmate\.to|v6embed|videovard|vid-guard|vidmoly\.(?:me|to|net|biz)|vkspeed|vtbe\.net|vtube\.to|wolfstream|gogoanime\.org\.es|megacloud\.bloggy|sfastwish|dooood\.com|doods\.pro|nova\.upn|upn\.one/.test(lower);
+    return /fembed|sbbrisk|streamsb|sbfull|sblongvu|sblanh|sblona|sbrapid|sbrity|sbsonic|sbspeed|sbthe|sbhight|sbchill|sbface|sbanh|embedsb|likessb|watchsb|viewsb|lvturbo|streamhub|verystream|openload|streamango|vidoza|emturbovid|turbovidhls|bembed\.net|embedv\.net|filemoon\.in|hgcloud\.to|iplayerhls|listeamed\.net|livesportshd|luluvid\.com|mixdroop\.bz|mixdrop\.co|mixdroop\.co|playmate\.to|v6embed|videovard|vid-guard|vidmoly\.(?:me|to|net|biz)|vkspeed|vtbe\.net|vtbe\.to|vtube\.to|wolfstream|gogoanime\.org\.es|megacloud\.bloggy|sfastwish|dooood\.com|doods\.pro|nova\.upn|upn\.one|seekplayer\.vip|misterdonghua\.in|embedwish\.com|swishsrv\.com|swdyu\.com|filelions\.(?:live|online|to)|flaswish\.com|wishfast\.top|dsvplay\.com|d-s\.io|dood\.(?:la|work|cx)|gdplayer\.top|muvix\.us|short\.ink|player\.vimeo\.com|guccihide\.com|drivejwplayer\.xyz|vidstreaming\.io|database\.gdriveplayer\.to|zuperdrive\.my\.id/.test(lower);
 }
 
 function isPlaceholderMirror(mirror) {
@@ -5571,7 +5571,7 @@ function reorderMirrors(mirrors) {
         const isEnglish = label.includes('english') || label.includes('eng') || label.includes('hardsub english') || label.includes('[eng]') || fullText.includes('english sub') || fullText.includes('eng sub');
         const isAllSub = label.includes('all sub') || label.includes('multi') || label.includes('softsub');
         const isIndo = label.includes('indonesia') || label.includes('indo') || label.includes('hardsub indonesia');
-        const isAnimeHost = /blogger\.com|vtbe\.to|nova\.upn|upn\.one|streamwish|seekplayer|vidhide|vidara|animegg|bysesayeveum|filemoon|vidmoly|emturbovid|vkspeed/i.test(fullText);
+        const isAnimeHost = /blogger\.com|streamwish|vidhide|vidaraa|vidara|animegg|bysesayeveum|filemoon|vidmoly\.org|archive\.org|yurn\.online|f4splay|megaplay\.buzz/i.test(fullText);
         const isAnimeSub = !isIndo && !isEnglish && !isAllSub && (isAnimeHost || label.startsWith('sub') || label.includes('sub -') || label.includes('anitaku') || label.includes('animegg') || label.includes('dub') || /\b(omega|vtube|filemoon)\b/i.test(label));
         const isRaw = /\braw\b/i.test(label);
         
@@ -5617,7 +5617,7 @@ function reorderMirrors(mirrors) {
                 score += 2800;
             } else if (fullText.includes('ok.ru') || fullText.includes('videoembed')) {
                 score += 2400;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide') || fullText.includes('filelions')) {
+            } else if (fullText.includes('streamwish') || fullText.includes('vidhide') || fullText.includes('bysesayeveum') || fullText.includes('vidaraa')) {
                 score += 2400;
             } else if (fullText.includes('rumble')) {
                 score += 2700;
@@ -5631,7 +5631,7 @@ function reorderMirrors(mirrors) {
         } else if (isAllSub) {
             if (fullText.includes('odysee')) {
                 score += 1800;
-            } else if (fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
+            } else if (fullText.includes('streamwish') || fullText.includes('vidhide') || fullText.includes('bysesayeveum')) {
                 score += 1350;
             } else if (fullText.includes('rumble')) {
                 score += 1600;
