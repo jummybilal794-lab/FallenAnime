@@ -1944,7 +1944,7 @@ function handleHashRoute() {
                 const qIdx = parseInt(qParams.get('idx'), 10);
                 if (!isNaN(qIdx) && allVideos[qIdx]) {
                     currentAnimeSeriesEpisodes = null;
-                    showWatchView(qIdx, true);
+                    window.location.hash = `#watch?idx=${qIdx}`;
                     return;
                 }
             }
@@ -1992,11 +1992,14 @@ function showWatchView(index, scroll = true) {
                 
                 // If user is still on this watch page, refresh watch view
                 const currentHash = window.location.hash;
+                const qIdxParam = (!currentHash && window.location.search) ? parseInt(new URLSearchParams(window.location.search).get('idx') || '', 10) : NaN;
                 if (currentHash.startsWith('#watch?idx=')) {
                     const currentIdx = parseInt(currentHash.split('idx=')[1]);
                     if (currentIdx === index) {
                         showWatchView(index, false); // Re-render watch view without resetting scroll
                     }
+                } else if (qIdxParam === index) {
+                    showWatchView(index, false);
                 }
             })
             .catch(err => {
