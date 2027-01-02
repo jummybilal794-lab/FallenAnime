@@ -6473,17 +6473,34 @@ function ensureDailymotionSdk(playerId) {
             setTimeout(() => { clearInterval(waitPoll); reject(new Error('DM SDK wait timeout')); }, 5000);
             return;
         }
+        let settled = false;
+        const loadTimer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            delete dmSdkPromises[pid];
+            reject(new Error('DM SDK script load timeout'));
+        }, 4500);
         const script = document.createElement('script');
         script.src = `https://geo.dailymotion.com/libs/player/${pid}.js`;
         script.async = true;
         script.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimer);
             if (window.dailymotion && typeof window.dailymotion.createPlayer === 'function') {
                 resolve(window.dailymotion);
             } else {
+                delete dmSdkPromises[pid];
                 reject(new Error('DM SDK global missing after load'));
             }
         };
-        script.onerror = () => reject(new Error('Failed to load Dailymotion SDK script'));
+        script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimer);
+            delete dmSdkPromises[pid];
+            reject(new Error('Failed to load Dailymotion SDK script'));
+        };
         document.head.appendChild(script);
     });
     return dmSdkPromises[pid];
@@ -6547,8 +6564,16 @@ function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo
     playerContainer.innerHTML = `<div id="dm-sdk-target" class="dm-sdk-host"></div>`;
     appendPlayerTitleBar(videoTitle);
 
+    let dmMounted = false;
+    const dmWatchdog = setTimeout(() => {
+        if (!dmMounted && playerContainer.dataset.dmRenderId === renderId) {
+            console.warn('[DM SDK timeout fallback to iframe]');
+            mountIframeFallback();
+        }
+    }, 3500);
+
     ensureDailymotionSdk(playerId).then(dm => {
-        if (playerContainer.dataset.dmRenderId !== renderId) return;
+        if (playerContainer.dataset.dmRenderId !== renderId || dmMounted) return;
         const targetEl = document.getElementById('dm-sdk-target');
         if (!targetEl) return;
 
@@ -6560,10 +6585,12 @@ function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo
             video: videoId,
             params: dmParams
         }).then(player => {
-            if (playerContainer.dataset.dmRenderId !== renderId) {
+            if (playerContainer.dataset.dmRenderId !== renderId || dmMounted) {
                 try { player.destroy(); } catch {}
                 return;
             }
+            dmMounted = true;
+            clearTimeout(dmWatchdog);
             activeDmPlayer = player;
             let didAutoSeek = false;
             let knownDuration = 0;
@@ -6619,8 +6646,17 @@ function mountDailymotionPlayerWithSdk(safeUrl, videoId, videoTitle, activeVideo
                     savePlaybackProgress(activeVideo, t, knownDuration, true, false);
                 }
             });
+            const onDmFatal = (ev) => {
+                if (playerContainer.dataset.dmRenderId !== renderId) return;
+                console.warn('[DM Player error, switching mirror]', ev);
+                switchToNextWorkingMirror('Dailymotion playback unavailable');
+            };
+            player.on(evs.PLAYER_ERROR || 'error', onDmFatal);
+            player.on(evs.VIDEO_ERROR || 'videoerror', onDmFatal);
         });
     }).catch(err => {
+        clearTimeout(dmWatchdog);
+        if (dmMounted) return;
         console.warn('[DM SDK fallback to iframe]', err);
         mountIframeFallback();
     });
