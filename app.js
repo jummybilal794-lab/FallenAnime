@@ -725,7 +725,14 @@ const SEARCH_ALIASES = {
     'douluo dalu': 'soul land douluo dalu',
     'swallowed star': 'tunshi xingkong swallowed star',
     'renegade immortal': 'xian ni renegade immortal',
-    'perfect world': 'wanmei shijie perfect world'
+    'perfect world': 'wanmei shijie perfect world',
+    'boruto': 'boruto naruto next generations',
+    'parasyte': 'parasyte the maxim kiseijuu',
+    'kiseijuu': 'parasyte the maxim kiseijuu',
+    'fate': 'fate zero fate stay night heavens feel strange fake',
+    'fsn': 'fate stay night',
+    'yyh': 'yu yu hakusho',
+    'ansatsu': 'assassination classroom'
 };
 
 const POPULAR_SEARCH_CHIPS = [
