@@ -2454,7 +2454,7 @@ function hideWatchView() {
 function isDeadMirrorHost(text) {
     if (!text) return false;
     const lower = text.toLowerCase();
-    return /fembed|sbbrisk|streamsb|sbfull|sblongvu|sblanh|sblona|sbrapid|sbrity|sbsonic|sbspeed|sbthe|sbhight|sbchill|sbface|sbanh|embedsb|likessb|watchsb|viewsb|lvturbo|streamhub|verystream|openload|streamango|vidoza|emturbovid|turbovidhls|bembed\.net|embedv\.net|filemoon\.in|hgcloud\.to|iplayerhls|listeamed\.net|livesportshd|luluvid\.com|mixdroop\.bz|mixdrop\.co|playmate\.to|v6embed|videovard|vid-guard|vidmoly\.(?:me|to)|vkspeed|vtbe\.net|vtube\.to|wolfstream|gogoanime\.org\.es|megacloud\.bloggy|sfastwish|dooood\.com|doods\.pro/.test(lower);
+    return /fembed|sbbrisk|streamsb|sbfull|sblongvu|sblanh|sblona|sbrapid|sbrity|sbsonic|sbspeed|sbthe|sbhight|sbchill|sbface|sbanh|embedsb|likessb|watchsb|viewsb|lvturbo|streamhub|verystream|openload|streamango|vidoza|emturbovid|turbovidhls|bembed\.net|embedv\.net|filemoon\.in|hgcloud\.to|iplayerhls|listeamed\.net|livesportshd|luluvid\.com|mixdroop\.bz|mixdrop\.co|playmate\.to|v6embed|videovard|vid-guard|vidmoly\.(?:me|to|net|biz)|vkspeed|vtbe\.net|vtube\.to|wolfstream|gogoanime\.org\.es|megacloud\.bloggy|sfastwish|dooood\.com|doods\.pro|nova\.upn|upn\.one/.test(lower);
 }
 
 function isPlaceholderMirror(mirror) {
@@ -5592,10 +5592,8 @@ function reorderMirrors(mirrors) {
                 score += 3900 + langBonus;
             } else if (fullText.includes('vtbe.to')) {
                 score += 3750 + langBonus;
-            } else if (fullText.includes('nova.upn') || fullText.includes('upn.one')) {
-                score += 3650 + langBonus;
             } else if (fullText.includes('vidaraa.cc') || fullText.includes('vidara.so') || fullText.includes('vidara.to') || fullText.includes('vidara')) {
-                score += 3550 + langBonus;
+                score += 3650 + langBonus;
             } else if (fullText.includes('embedwish') || fullText.includes('flaswish') || fullText.includes('wishfast') || fullText.includes('swdyu') || fullText.includes('swishsrv') || fullText.includes('streamwish') || fullText.includes('seekplayer') || fullText.includes('vidhide')) {
                 score += 3450 + langBonus;
             } else if (fullText.includes('bysesayeveum') || fullText.includes('bysezejataos') || fullText.includes('filemoon')) {
@@ -5686,8 +5684,15 @@ function reorderMirrors(mirrors) {
         return score;
     };
     
+    // Filter out known-dead/maintenance hosts whenever live alternatives exist
+    const healthyOnly = mirrors.filter(m => {
+        const ft = `${m.label || ''} ${m.embedHtml || ''} ${m.embedUrl || ''}`;
+        return !isDeadMirrorHost(ft) && !isPlaceholderMirror(m);
+    });
+    const pool = healthyOnly.length > 0 ? healthyOnly : mirrors;
+
     // Sort mirrors by score in descending order (highest score first)
-    const sorted = [...mirrors].sort((a, b) => getScore(b) - getScore(a));
+    const sorted = [...pool].sort((a, b) => getScore(b) - getScore(a));
     
     // Re-index mirrors so their options match their sorted order
     sorted.forEach((m, idx) => {
