@@ -59,7 +59,7 @@ if (-not $contentChanges) {
 # 4. Commit and push changes with conflict-safe retry
 Write-Host "Committing and pushing to GitHub..."
 try {
-    & git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
+    & git add --no-all catalog.json sitemap.xml episodes/ thumbnails/ sync.log
     & git diff --cached --quiet
     if ($LASTEXITCODE -ne 0) {
         & git commit -m "System: Auto-synced latest Animexin episodes and updated sitemap"
@@ -75,7 +75,7 @@ try {
                 & git reset --hard origin/main
                 & "$repoPath\sync-videos.ps1" -Limit 100
                 & "$repoPath\generate-sitemap.ps1"
-                & git add catalog.json sitemap.xml episodes/ thumbnails/ sync.log
+                & git add --no-all catalog.json sitemap.xml episodes/ thumbnails/ sync.log
                 & git diff --cached --quiet
                 if ($LASTEXITCODE -ne 0) {
                     & git commit -m "System: Auto-synced latest Animexin episodes and updated sitemap"
